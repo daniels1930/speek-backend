@@ -1,0 +1,82 @@
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { CarPhotos } from './carphotos.entity';
+import { Garage } from './garage.entity';
+import { Modifications } from './modifications.entity';
+import { Post } from './post.entity';
+import { Question } from './question.entity';
+import { SavedCars } from './savedcars.entity';
+
+export enum CarType {
+  Carro = 'carro',
+  Moto = 'moto',
+}
+
+@Entity({ name: 'Car', schema: 'public' })
+export class Car {
+  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
+  id: string;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
+  created_at: Date;
+
+  @Column({ name: 'garage_id', type: 'bigint', insert: false, update: false })
+  garage_id: string;
+
+  @Column({ type: 'enum', enum: CarType })
+  type: CarType;
+
+  @Column({ type: 'text' })
+  brand: string;
+
+  @Column({ type: 'text' })
+  model: string;
+
+  @Column({ type: 'text', nullable: true })
+  generation: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  year: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  color: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  motor: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  potence: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  transmission: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  traction: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  kilometraje: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  photo: string | null;
+
+  @Column({ name: 'is_principal', type: 'boolean', default: false })
+  is_principal: boolean;
+
+  @ManyToOne(() => Garage, (garage) => garage.cars)
+  @JoinColumn({ name: 'garage_id' })
+  garage: Garage;
+
+  @OneToMany(() => CarPhotos, (carPhoto) => carPhoto.car)
+  photos: CarPhotos[];
+
+  @OneToMany(() => Modifications, (modification) => modification.car)
+  modifications: Modifications[];
+
+  @OneToMany(() => Question, (question) => question.car)
+  questions: Question[];
+
+  @OneToMany(() => Post, (post) => post.car)
+  posts: Post[];
+
+  @OneToMany(() => SavedCars, (savedCar) => savedCar.car)
+  saved_cars: SavedCars[];
+}
