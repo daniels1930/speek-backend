@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { RolePermissions } from './rolepermissions.entity';
 import { User } from './user.entity';
 
 @Entity({ name: 'roles', schema: 'public' })
@@ -14,4 +15,7 @@ export class Roles {
 
   @OneToMany(() => User, (user) => user.role)
   users: User[];
+
+  @OneToMany(() => RolePermissions, (rolePermission) => rolePermission.role)
+  role_permissions: RolePermissions[];
 }

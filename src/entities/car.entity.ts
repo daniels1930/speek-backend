@@ -1,10 +1,10 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { CarPhotos } from './carphotos.entity';
-import { Garage } from './garage.entity';
 import { Modifications } from './modifications.entity';
 import { Post } from './post.entity';
 import { Question } from './question.entity';
 import { SavedCars } from './savedcars.entity';
+import { User } from './user.entity';
 
 export enum CarType {
   Carro = 'carro',
@@ -19,8 +19,8 @@ export class Car {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'garage_id', type: 'bigint', insert: false, update: false })
-  garage_id: string;
+  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  user_id: string;
 
   @Column({ type: 'enum', enum: CarType })
   type: CarType;
@@ -61,9 +61,9 @@ export class Car {
   @Column({ name: 'is_principal', type: 'boolean', default: false })
   is_principal: boolean;
 
-  @ManyToOne(() => Garage, (garage) => garage.cars)
-  @JoinColumn({ name: 'garage_id' })
-  garage: Garage;
+  @ManyToOne(() => User, (user) => user.cars)
+  @JoinColumn({ name: 'user_id' })
+  user: User;
 
   @OneToMany(() => CarPhotos, (carPhoto) => carPhoto.car)
   photos: CarPhotos[];

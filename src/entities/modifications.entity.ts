@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Car } from './car.entity';
+import { ModificationCatalog } from './modificationcatalog.entity';
 import { ModificationPhotos } from './modificationphotos.entity';
 import { Product } from './product.entity';
 import { Question } from './question.entity';
@@ -20,14 +21,11 @@ export class Modifications {
   @Column({ name: 'car_id', type: 'bigint', insert: false, update: false })
   car_id: string;
 
-  @Column({ type: 'text' })
-  category: string;
-
-  @Column({ name: 'product_name', type: 'text' })
-  product_name: string;
+  @Column({ name: 'modification_catalog_id', type: 'bigint', insert: false, update: false })
+  modification_catalog_id: string;
 
   @Column({ type: 'text', nullable: true })
-  brand: string | null;
+  brand: string | null; // marca específica de esta instalación (puede variar aunque el tipo de catálogo sea el mismo)
 
   @Column({ name: 'install_date', type: 'date', nullable: true })
   install_date: string | null;
@@ -47,6 +45,10 @@ export class Modifications {
   @ManyToOne(() => Car, (car) => car.modifications)
   @JoinColumn({ name: 'car_id' })
   car: Car;
+
+  @ManyToOne(() => ModificationCatalog, (catalog) => catalog.modifications)
+  @JoinColumn({ name: 'modification_catalog_id' })
+  modification_catalog: ModificationCatalog;
 
   @ManyToOne(() => Product, (product) => product.modifications, { nullable: true })
   @JoinColumn({ name: 'product_id' })

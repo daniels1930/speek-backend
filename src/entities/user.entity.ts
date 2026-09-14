@@ -1,9 +1,9 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, OneToOne, PrimaryColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { Answers } from './answers.entity';
+import { Car } from './car.entity';
 import { Cart } from './cart.entity';
 import { Comments } from './comments.entity';
 import { Followers } from './followers.entity';
-import { Garage } from './garage.entity';
 import { Group } from './group.entity';
 import { GroupMembers } from './groupmembers.entity';
 import { Likes } from './likes.entity';
@@ -53,8 +53,8 @@ export class User {
   @JoinColumn({ name: 'role_id' })
   role: Roles;
 
-  @OneToOne(() => Garage, (garage) => garage.user)
-  garage: Garage;
+  @OneToMany(() => Car, (car) => car.user)
+  cars: Car[];
 
   @OneToMany(() => Question, (question) => question.from_user)
   questions: Question[];
