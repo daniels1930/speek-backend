@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { CarPhotos } from './carphotos.entity';
+import { Garage } from './garage.entity';
 import { Modifications } from './modifications.entity';
 import { Post } from './post.entity';
 import { Question } from './question.entity';
@@ -21,6 +22,9 @@ export class Car {
 
   @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
   user_id: string;
+
+  @Column({ name: 'garage_id', type: 'bigint', nullable: true, insert: false, update: false })
+  garage_id: string | null;
 
   @Column({ type: 'enum', enum: CarType })
   type: CarType;
@@ -64,6 +68,10 @@ export class Car {
   @ManyToOne(() => User, (user) => user.cars)
   @JoinColumn({ name: 'user_id' })
   user: User;
+
+  @ManyToOne(() => Garage, (garage) => garage.cars, { nullable: true })
+  @JoinColumn({ name: 'garage_id' })
+  garage: Garage | null;
 
   @OneToMany(() => CarPhotos, (carPhoto) => carPhoto.car)
   photos: CarPhotos[];

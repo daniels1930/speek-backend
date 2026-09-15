@@ -4,6 +4,7 @@ export * from './carphotos.entity';
 export * from './cart.entity';
 export * from './comments.entity';
 export * from './followers.entity';
+export * from './garage.entity';
 export * from './group.entity';
 export * from './groupmembers.entity';
 export * from './likes.entity';
