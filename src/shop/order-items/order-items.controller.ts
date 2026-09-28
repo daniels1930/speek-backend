@@ -1,34 +1,38 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { OrderItemsService } from './order-items.service';
 import { CreateOrderItemDto } from './dto/create-order-item.dto';
 import { UpdateOrderItemDto } from './dto/update-order-item.dto';
 
+// Order item routes, all under /order-items.
 @Controller('order-items')
 export class OrderItemsController {
-  constructor(private readonly orderItemsService: OrderItemsService) {}
+  constructor(private readonly itemsService: OrderItemsService) {}
+
 
   @Post()
-  create(@Body() createOrderItemDto: CreateOrderItemDto) {
-    return this.orderItemsService.create(createOrderItemDto);
+  create(@Body() dto: CreateOrderItemDto) {
+    return this.itemsService.create(dto);
   }
 
+
   @Get()
-  findAll() {
-    return this.orderItemsService.findAll();
+  findAll(@Query('order_id') orderId?: string) {
+    return this.itemsService.findAll(orderId);
   }
+
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.orderItemsService.findOne(+id);
+    return this.itemsService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateOrderItemDto: UpdateOrderItemDto) {
-    return this.orderItemsService.update(+id, updateOrderItemDto);
+  update(@Param('id') id: string, @Body() dto: UpdateOrderItemDto) {
+    return this.itemsService.update(id, dto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.orderItemsService.remove(+id);
+    return this.itemsService.remove(id);
   }
 }
