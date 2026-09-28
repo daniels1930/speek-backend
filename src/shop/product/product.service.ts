@@ -1,13 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsOrder, FindOptionsWhere, ILike, Repository } from 'typeorm';
+import { DataSource, FindOptionsOrder, FindOptionsWhere, ILike, QueryFailedError, Repository } from 'typeorm';
 import { Product, ProductVehicleType } from '../../entities/product.entity';
 import { ProductCategory } from '../../entities/productcategory.entity';
+import { ProductPhotos } from '../../entities/productphotos.entity';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
 // The service holds the business logic for products.
 // The controller only receives the request and delegates here.
+
 @Injectable()
 export class ProductService {
   constructor(
@@ -17,13 +19,12 @@ export class ProductService {
     // Needed to check that a category exists before linking a product to it.
     @InjectRepository(ProductCategory)
     private readonly categoryRepository: Repository<ProductCategory>,
+    
+    private readonly dataSource: DataSource,
   ) {}
 
   // Manual validation of the incoming data.
-  // esCreacion = true: name and price are required.
-  // esCreacion = false (update): only the fields present in the request are checked.
-  // Throws BadRequestException (HTTP 400) so the client gets a clear error
-  // instead of invalid data being saved.
+
   private validar(dto: Partial<CreateProductDto>, esCreacion: boolean) {
     if (esCreacion || dto.name !== undefined) {
       if (typeof dto.name !== 'string' || dto.name.trim() === '') {
@@ -66,8 +67,7 @@ export class ProductService {
   }
 
   // Creates a product and, if category_id was sent, links it after saving.
-  // The category is looked up first so a wrong id fails with 404 before anything is saved.
-  // create() only builds the object in memory; save() inserts it in the database.
+
   async create(createProductDto: CreateProductDto) {
     this.validar(createProductDto, true);
     const { category_id, ...datos } = createProductDto;
@@ -81,9 +81,8 @@ export class ProductService {
   }
 
   // Lists products (SUP-78) with search by name (SUP-79), filters by category and vehicle
-  // type (SUP-80) and sorting (SUP-81). Every parameter is optional:
-  // with none of them it returns all products.
-  // Example: ?search=filtro&category_id=2&sort_by=price&order=desc
+  // type (SUP-80) and sorting (SUP-81). Every parameter is optional
+
   findAll(filtros: Record<string, string> = {}) {
     const where: FindOptionsWhere<Product> = {};
 
@@ -103,6 +102,7 @@ export class ProductService {
 
     // Whitelist of fields that can be used for sorting: prevents the client from
     // sending an arbitrary column name. Defaults to creation date.
+
     const camposOrden = ['price', 'name', 'created_at'];
     const campo = camposOrden.includes(filtros.sort_by) ? filtros.sort_by : 'created_at';
     const direccion = filtros.order?.toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
@@ -116,8 +116,7 @@ export class ProductService {
 
   // Product detail (SUP-82): includes its category and its photo gallery.
   // If it does not exist, throws NotFoundException (HTTP 404).
-  // The id is a string because the entity declares it as bigint, which JavaScript cannot
-  // handle precisely as a number.
+  
   async findOne(id: string) {
     const product = await this.productRepository.findOne({
       where: { id },
@@ -131,7 +130,7 @@ export class ProductService {
 
   // Updates a product. preload() looks the product up by id and merges it with the new
   // fields, so anything not sent is kept. If the id does not exist it returns undefined.
-  // A new category_id, if sent, replaces the current one.
+
   async update(id: string, updateProductDto: UpdateProductDto) {
     this.validar(updateProductDto, false);
     const { category_id, ...datos } = updateProductDto;
@@ -147,9 +146,25 @@ export class ProductService {
     return this.findOne(id);
   }
 
-  // Deletes a product. Reuses findOne to check first that it exists (404 otherwise).
+  // Deletes a product. First checks that it exists (404 otherwise).
+  // The product's own photos are deleted with it, inside a transaction, so nothing is
+  // half-deleted if something fails. If the product is still referenced by another table
+  // (an order, a cart, a build modification...), the database rejects the delete with a
+  
   async remove(id: string) {
     const product = await this.findOne(id);
-    return this.productRepository.remove(product);
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await manager.delete(ProductPhotos, { product_id: id });
+        return manager.remove(product);
+      });
+    } catch (error) {
+      if (error instanceof QueryFailedError && (error.driverError as { code?: string })?.code === '23503') {
+        throw new ConflictException(
+          'No se puede eliminar el producto porque está siendo usado en pedidos, carritos u otros registros',
+        );
+      }
+      throw error;
+    }
   }
 }
