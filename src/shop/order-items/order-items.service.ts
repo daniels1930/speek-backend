@@ -39,6 +39,11 @@ export class OrderItemsService {
   // Creates an order item. Checks that both the order and the product exist .
   // If price_at_purchase is not sent, it uses the product's current price.
 
+   // Creates an order item. Checks that both the order and the product exist (404 otherwise).
+  // If price_at_purchase is not sent, it uses the product's current price.
+  // The INSERT is written by hand because the entity marks order_id and product_id as
+  // read-only (insert: false), so TypeORM would leave them out and the database would
+  // reject the row (both columns are NOT NULL).
   async create(dto: CreateOrderItemDto) {
     if (!dto.order_id || !dto.product_id) {
       throw new BadRequestException('order_id y product_id son obligatorios');
@@ -57,13 +62,12 @@ export class OrderItemsService {
     const price = dto.price_at_purchase ?? product.price;
     this.validarPrecio(price);
 
-    const item = this.itemsRepository.create({
-      order,
-      product,
-      quantity: dto.quantity,
-      price_at_purchase: price,
-    });
-    return this.itemsRepository.save(item);
+    const filas = await this.itemsRepository.query(
+      'INSERT INTO "public"."OrderItems"("order_id", "product_id", "quantity", "price_at_purchase") VALUES ($1, $2, $3, $4) RETURNING "id"',
+      [order.id, product.id, dto.quantity, price],
+    );
+    // Reload so the response shows what is really stored in the database.
+    return this.findOne(filas[0].id);
   }
 
   // Lists items. With orderId it returns only that order's items; without it, all of them.
