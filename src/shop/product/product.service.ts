@@ -56,17 +56,28 @@ export class ProductService {
     return category;
   }
 
-  // Creates a product. category_id is separated from the rest of the data because the
-  // entity column is read-only: the link is made by assigning the whole category object.
+  // Writes category_id directly with SQL. The entity marks that column as read-only
+  // (insert: false, update: false), so TypeORM ignores it when saving the relation.
+  private asignarCategoria(productId: string, categoryId: string) {
+    return this.productRepository.query(
+      'UPDATE "public"."Product" SET "category_id" = $1 WHERE "id" = $2',
+      [categoryId, productId],
+    );
+  }
+
+  // Creates a product and, if category_id was sent, links it after saving.
+  // The category is looked up first so a wrong id fails with 404 before anything is saved.
   // create() only builds the object in memory; save() inserts it in the database.
   async create(createProductDto: CreateProductDto) {
     this.validar(createProductDto, true);
     const { category_id, ...datos } = createProductDto;
-    const product = this.productRepository.create(datos);
-    if (category_id) {
-      product.category = await this.buscarCategoria(category_id);
+    const category = category_id ? await this.buscarCategoria(category_id) : null;
+    const saved = await this.productRepository.save(this.productRepository.create(datos));
+    if (category) {
+      await this.asignarCategoria(saved.id, category.id);
     }
-    return this.productRepository.save(product);
+    // Reload so the response shows what is really stored in the database.
+    return this.findOne(saved.id);
   }
 
   // Lists products (SUP-78) with search by name (SUP-79), filters by category and vehicle
@@ -120,18 +131,20 @@ export class ProductService {
 
   // Updates a product. preload() looks the product up by id and merges it with the new
   // fields, so anything not sent is kept. If the id does not exist it returns undefined.
-  // A new category_id, if sent, replaces the current category.
+  // A new category_id, if sent, replaces the current one.
   async update(id: string, updateProductDto: UpdateProductDto) {
     this.validar(updateProductDto, false);
     const { category_id, ...datos } = updateProductDto;
+    const category = category_id ? await this.buscarCategoria(category_id) : null;
     const product = await this.productRepository.preload({ id, ...datos });
     if (!product) {
       throw new NotFoundException(`No existe un producto con id ${id}`);
     }
-    if (category_id) {
-      product.category = await this.buscarCategoria(category_id);
+    await this.productRepository.save(product);
+    if (category) {
+      await this.asignarCategoria(id, category.id);
     }
-    return this.productRepository.save(product);
+    return this.findOne(id);
   }
 
   // Deletes a product. Reuses findOne to check first that it exists (404 otherwise).
