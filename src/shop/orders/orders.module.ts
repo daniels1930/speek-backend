@@ -3,12 +3,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { OrdersService } from './orders.service';
 import { OrdersController } from './orders.controller';
 import { Orders } from '../../entities/orders.entity';
+import { User } from '../../entities/user.entity';
 
-// Only Orders is registered. The service reads Cart and writes OrderItems inside a
-// transaction through the manager, so it does not need repositories for those entities.
+// User is registered only to check that the buyer exists (it is only read, never modified).
+// Cart and OrderItems are handled inside a transaction through the manager.
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Orders])],
+  imports: [TypeOrmModule.forFeature([Orders, User])],
   controllers: [OrdersController],
   providers: [OrdersService],
 })

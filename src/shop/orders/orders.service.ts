@@ -2,18 +2,22 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Cart } from '../../entities/cart.entity';
-import { OrderItems } from '../../entities/orderitems.entity';
 import { Orders, OrderStatus } from '../../entities/orders.entity';
+import { User } from '../../entities/user.entity';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 
-// Order logic, meaning the confirmed purchase (SUP-86).
+// Format of a uuid; user ids are uuid in the database.
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Order logic, meaning the confirmed purchase (SUP-86).
 @Injectable()
 export class OrdersService {
   constructor(
     @InjectRepository(Orders)
     private readonly ordersRepository: Repository<Orders>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
     // DataSource is the general database connection; it allows opening transactions.
     private readonly dataSource: DataSource,
   ) {}
@@ -25,6 +29,13 @@ export class OrdersService {
   async create(dto: CreateOrderDto) {
     if (!dto.user_id) {
       throw new BadRequestException('user_id es obligatorio');
+    }
+    if (!UUID_REGEX.test(dto.user_id)) {
+      throw new BadRequestException('user_id debe ser un uuid válido');
+    }
+    const user = await this.userRepository.findOneBy({ id: dto.user_id });
+    if (!user) {
+      throw new NotFoundException(`No existe un usuario con id ${dto.user_id}`);
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -42,34 +53,28 @@ export class OrdersService {
         0,
       );
 
-      // The order is saved first to get its id
-      const order = await manager.save(
-        manager.create(Orders, {
-          user: { id: dto.user_id },
-          total: String(total),
-          status: OrderStatus.Pending,
-        }),
+      // The order is inserted first to get its id
+      const filas = await manager.query(
+        'INSERT INTO "public"."Orders"("user_id", "total", "status") VALUES ($1, $2, $3) RETURNING "id"',
+        [dto.user_id, String(total), OrderStatus.Pending],
       );
+      const orderId = filas[0].id;
 
       // The price at that moment is stored (price_at_purchase): if the product's price
       // changes later, the old order keeps what was actually paid.
-
-      const items = cartItems.map((item) =>
-        manager.create(OrderItems, {
-          order,
-          product: item.product,
-          quantity: item.quantity,
-          price_at_purchase: item.product.price,
-        }),
-      );
-      await manager.save(items);
+      for (const item of cartItems) {
+        await manager.query(
+          'INSERT INTO "public"."OrderItems"("order_id", "product_id", "quantity", "price_at_purchase") VALUES ($1, $2, $3, $4)',
+          [orderId, item.product.id, item.quantity, item.product.price],
+        );
+      }
 
       // Purchase done: the cart is emptied
       await manager.remove(cartItems);
 
       // The full order is returned, with its items and products
       return manager.findOne(Orders, {
-        where: { id: order.id },
+        where: { id: orderId },
         relations: { items: { product: true } },
       });
     });
@@ -77,6 +82,9 @@ export class OrdersService {
 
   // Lists a user's orders, from newest to oldest.
   findByUser(userId: string) {
+    if (!UUID_REGEX.test(userId)) {
+      throw new BadRequestException('user_id debe ser un uuid válido');
+    }
     return this.ordersRepository.find({
       where: { user_id: userId },
       relations: { items: { product: true } },
@@ -84,7 +92,7 @@ export class OrdersService {
     });
   }
 
-  // Finds an order by id with its items
+  // Finds an order by id with its items; responds 404 if it does not exist.
   async findOne(id: string) {
     const order = await this.ordersRepository.findOne({
       where: { id },
@@ -98,7 +106,7 @@ export class OrdersService {
 
   // Changes an order's status. Since there is no payment gateway, the order starts as 'pending'
   // and is moved to 'completed' or 'cancelled' manually. Once it stops being 'pending' it cannot change again.
-
+  
   async update(id: string, dto: UpdateOrderDto) {
     if (!Object.values(OrderStatus).includes(dto.status)) {
       throw new BadRequestException("status debe ser 'pending', 'completed' o 'cancelled'");
@@ -114,7 +122,6 @@ export class OrdersService {
 
   // Deletes an order together with its items, in a transaction. The items are deleted
   // first because they depend on the order.
-  
   async remove(id: string) {
     const order = await this.findOne(id);
     return this.dataSource.transaction(async (manager) => {
