@@ -7,7 +7,7 @@ import { CreateProductPhotoDto } from './dto/create-product-photo.dto';
 import { UpdateProductPhotoDto } from './dto/update-product-photo.dto';
 
 // Logic for each product's photo gallery (part of the product detail, SUP-82).
-
+@Injectable()
 export class ProductPhotosService {
   constructor(
     @InjectRepository(ProductPhotos)
@@ -23,9 +23,11 @@ export class ProductPhotosService {
     }
   }
 
-  // Adds a photo to a product. First checks that the product exists (404 otherwise), then
-  // links the photo by passing the whole product object, which TypeORM translates to product_id.
-
+  // Adds a photo to a product. First checks that the product exists (404 otherwise).
+  // The INSERT is written by hand because the entity marks product_id as read-only
+  // (insert: false), so TypeORM would leave it out and the database would reject the row
+  // (the column is NOT NULL).
+  
   async create(dto: CreateProductPhotoDto) {
     if (!dto.product_id) {
       throw new BadRequestException('product_id es obligatorio');
@@ -35,12 +37,15 @@ export class ProductPhotosService {
     if (!product) {
       throw new NotFoundException(`No existe un producto con id ${dto.product_id}`);
     }
-    const photo = this.photosRepository.create({ photo_url: dto.photo_url.trim(), product });
-    return this.photosRepository.save(photo);
+    const filas = await this.photosRepository.query(
+      'INSERT INTO "public"."ProductPhotos"("product_id", "photo_url") VALUES ($1, $2) RETURNING "id"',
+      [product.id, dto.photo_url.trim()],
+    );
+    // Reload so the response shows what is really stored in the database.
+    return this.findOne(filas[0].id);
   }
 
   // Lists photos. With productId it returns only that product's photos; without it, all of them.
-
   findAll(productId?: string) {
     return this.photosRepository.find({
       where: productId ? { product_id: productId } : {},
@@ -49,7 +54,6 @@ export class ProductPhotosService {
   }
 
   // Finds a photo by id; responds 404 if it does not exist.
-
   async findOne(id: string) {
     const photo = await this.photosRepository.findOneBy({ id });
     if (!photo) {
@@ -58,8 +62,7 @@ export class ProductPhotosService {
     return photo;
   }
 
-  // Changes the URL of an existing photo.
-
+  // Changes the URL of an existing photo (photo_url is a normal writable column).
   async update(id: string, dto: UpdateProductPhotoDto) {
     const photo = await this.findOne(id);
     if (dto.photo_url !== undefined) {
@@ -70,7 +73,6 @@ export class ProductPhotosService {
   }
 
   // Removes a photo from the gallery.
-  
   async remove(id: string) {
     const photo = await this.findOne(id);
     return this.photosRepository.remove(photo);
