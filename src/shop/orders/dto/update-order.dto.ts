@@ -1,4 +1,7 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateOrderDto } from './create-order.dto';
+import { OrderStatus } from '../../../entities/orders.entity';
 
-export class UpdateOrderDto extends PartialType(CreateOrderDto) {}
+// When updating an order, only its status can change.
+
+export class UpdateOrderDto {
+  status: OrderStatus; // 'pending' | 'completed' | 'cancelled'
+}
