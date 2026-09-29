@@ -20,11 +20,17 @@ export class Car {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'user_id', type: 'uuid' })
   user_id: string;
 
-  @Column({ name: 'garage_id', type: 'bigint', nullable: true, insert: false, update: false })
+  @Column({ name: 'garage_id', type: 'bigint', nullable: true })
   garage_id: string | null;
+
+  @Column({ type: 'text', nullable: true }) // nombre asignado por el usuario (nullable solo para no romper filas existentes)
+  name: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
 
   @Column({ type: 'enum', enum: CarType })
   type: CarType;

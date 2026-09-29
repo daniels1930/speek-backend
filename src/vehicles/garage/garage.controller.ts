@@ -1,7 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  ParseIntPipe,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+
 import { GarageService } from './garage.service';
 import { CreateGarageDto } from './dto/create-garage.dto';
-import { UpdateGarageDto } from './dto/update-garage.dto';
 
 @Controller('garage')
 export class GarageController {
@@ -17,18 +26,19 @@ export class GarageController {
     return this.garageService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.garageService.findOne(+id);
+  // OJO: debe ir antes de @Get(':id')
+  @Get('user/:userId')
+  findByUser(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.garageService.findByUser(userId);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateGarageDto: UpdateGarageDto) {
-    return this.garageService.update(+id, updateGarageDto);
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.garageService.findOne(id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.garageService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.garageService.remove(id);
   }
 }

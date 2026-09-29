@@ -1,7 +1,19 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Query,
+} from '@nestjs/common';
+
+import { SavedCarsContext } from '../../entities/savedcars.entity';
+
 import { SavedCarsService } from './saved-cars.service';
 import { CreateSavedCarDto } from './dto/create-saved-car.dto';
-import { UpdateSavedCarDto } from './dto/update-saved-car.dto';
 
 @Controller('saved-cars')
 export class SavedCarsController {
@@ -17,18 +29,23 @@ export class SavedCarsController {
     return this.savedCarsService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.savedCarsService.findOne(+id);
+  // OJO: debe ir antes de @Get(':id')
+  // ej: /saved-cars/user/<uuid>?context=dream_garage
+  @Get('user/:userId')
+  findByUser(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Query('context') context?: SavedCarsContext,
+  ) {
+    return this.savedCarsService.findByUser(userId, context);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateSavedCarDto: UpdateSavedCarDto) {
-    return this.savedCarsService.update(+id, updateSavedCarDto);
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.savedCarsService.findOne(id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.savedCarsService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.savedCarsService.remove(id);
   }
 }

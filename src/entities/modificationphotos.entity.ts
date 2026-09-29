@@ -11,7 +11,7 @@ export class ModificationPhotos {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
-  @Column({ name: 'modification_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'modification_id', type: 'bigint' })
   modification_id: string;
 
   @Column({ name: 'photo_url', type: 'text' })
@@ -20,7 +20,7 @@ export class ModificationPhotos {
   @Column({ name: 'photo_type', type: 'enum', enum: ModificationPhotoType, nullable: true })
   photo_type: ModificationPhotoType | null;
 
-  @ManyToOne(() => Modifications, (modification) => modification.photos)
+  @ManyToOne(() => Modifications, (modification) => modification.photos, { onDelete: 'CASCADE' }) // al borrar la modificación se borran sus fotos
   @JoinColumn({ name: 'modification_id' })
   modification: Modifications;
 }

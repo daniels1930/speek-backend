@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+} from '@nestjs/common';
+
 import { CarPhotosService } from './car-photos.service';
 import { CreateCarPhotoDto } from './dto/create-car-photo.dto';
 import { UpdateCarPhotoDto } from './dto/update-car-photo.dto';
@@ -17,18 +27,27 @@ export class CarPhotosController {
     return this.carPhotosService.findAll();
   }
 
+  // OJO: debe ir antes de @Get(':id')
+  @Get('car/:carId')
+  findByCar(@Param('carId', ParseIntPipe) carId: number) {
+    return this.carPhotosService.findByCar(carId);
+  }
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.carPhotosService.findOne(+id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.carPhotosService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCarPhotoDto: UpdateCarPhotoDto) {
-    return this.carPhotosService.update(+id, updateCarPhotoDto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateCarPhotoDto: UpdateCarPhotoDto,
+  ) {
+    return this.carPhotosService.update(id, updateCarPhotoDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.carPhotosService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.carPhotosService.remove(id);
   }
 }

@@ -1,11 +1,23 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+} from '@nestjs/common';
+
 import { ModificationPhotosService } from './modification-photos.service';
 import { CreateModificationPhotoDto } from './dto/create-modification-photo.dto';
 import { UpdateModificationPhotoDto } from './dto/update-modification-photo.dto';
 
 @Controller('modification-photos')
 export class ModificationPhotosController {
-  constructor(private readonly modificationPhotosService: ModificationPhotosService) {}
+  constructor(
+    private readonly modificationPhotosService: ModificationPhotosService,
+  ) {}
 
   @Post()
   create(@Body() createModificationPhotoDto: CreateModificationPhotoDto) {
@@ -17,18 +29,32 @@ export class ModificationPhotosController {
     return this.modificationPhotosService.findAll();
   }
 
+  // OJO: debe ir antes de @Get(':id')
+  @Get('modification/:modificationId')
+  findByModification(
+    @Param('modificationId', ParseIntPipe) modificationId: number,
+  ) {
+    return this.modificationPhotosService.findByModification(modificationId);
+  }
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.modificationPhotosService.findOne(+id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.modificationPhotosService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateModificationPhotoDto: UpdateModificationPhotoDto) {
-    return this.modificationPhotosService.update(+id, updateModificationPhotoDto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateModificationPhotoDto: UpdateModificationPhotoDto,
+  ) {
+    return this.modificationPhotosService.update(
+      id,
+      updateModificationPhotoDto,
+    );
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.modificationPhotosService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.modificationPhotosService.remove(id);
   }
 }

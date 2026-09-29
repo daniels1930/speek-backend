@@ -1,4 +1,18 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Query,
+} from '@nestjs/common';
+
+import { CarType } from '../../entities/car.entity';
+
 import { CarService } from './car.service';
 import { CreateCarDto } from './dto/create-car.dto';
 import { UpdateCarDto } from './dto/update-car.dto';
@@ -17,18 +31,42 @@ export class CarController {
     return this.carService.findAll();
   }
 
+  // OJO: las rutas fijas deben ir antes de @Get(':id')
+  // ej: /car/filter?type=moto&brand=yamaha  o  /car/filter?text=370z
+  @Get('filter')
+  findWithFilters(
+    @Query('type') type?: CarType,
+    @Query('brand') brand?: string,
+    @Query('text') text?: string,
+  ) {
+    return this.carService.findWithFilters({ type, brand, text });
+  }
+
+  @Get('user/:userId')
+  findByUser(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.carService.findByUser(userId);
+  }
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.carService.findOne(+id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.carService.findOne(id);
+  }
+
+  @Patch(':id/principal')
+  setPrincipal(@Param('id', ParseIntPipe) id: number) {
+    return this.carService.setPrincipal(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCarDto: UpdateCarDto) {
-    return this.carService.update(+id, updateCarDto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateCarDto: UpdateCarDto,
+  ) {
+    return this.carService.update(id, updateCarDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.carService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.carService.remove(id);
   }
 }
