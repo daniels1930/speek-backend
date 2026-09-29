@@ -13,6 +13,7 @@ This project solves that: a space where vehicle owners can document their build'
 The platform revolves around four core elements: the **vehicle**, its **build** (modifications), the **community** following that evolution, and the **shop** where parts are found.
 
 This repository contains the **backend** of the platform, built with NestJS and TypeORM.
+. 
 
 ## Core Features
 
