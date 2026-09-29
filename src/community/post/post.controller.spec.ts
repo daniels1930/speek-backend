@@ -1,20 +1,34 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { PostController } from './post.controller';
+import { Body, Controller, Delete, Get, Param, Patch, Post as HttpPost } from '@nestjs/common';
 import { PostService } from './post.service';
+import { CreatePostDto } from './dto/create-post.dto';
+import { UpdatePostDto } from './dto/update-post.dto';
 
-describe('PostController', () => {
-  let controller: PostController;
+@Controller('post')
+export class PostController {
+  constructor(private readonly postService: PostService) {}
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [PostController],
-      providers: [PostService],
-    }).compile();
+  @HttpPost()
+  create(@Body() createPostDto: CreatePostDto) {
+    return this.postService.create(createPostDto);
+  }
 
-    controller = module.get<PostController>(PostController);
-  });
+  @Get()
+  findAll() {
+    return this.postService.findAll();
+  }
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-});
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.postService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updatePostDto: UpdatePostDto) {
+    return this.postService.update(id, updatePostDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.postService.remove(id);
+  }
+}

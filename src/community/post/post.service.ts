@@ -1,26 +1,51 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Post } from '../../entities'; 
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 
 @Injectable()
 export class PostService {
+  constructor(
+    @InjectRepository(Post)
+    private readonly postRepository: Repository<Post>,
+  ) {}
+
   create(createPostDto: CreatePostDto) {
-    return 'This action adds a new post';
+    const post = this.postRepository.create(createPostDto);
+    return this.postRepository.save(post);
   }
 
   findAll() {
-    return `This action returns all post`;
+    return this.postRepository.find({
+      relations: { user: true, car: true, group: true, media: true },
+      order: { created_at: 'DESC' },
+    });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} post`;
+  async findOne(id: string) {
+    const post = await this.postRepository.findOne({
+      where: { id },
+      relations: { user: true, car: true, group: true, media: true },
+    });
+
+    if (!post) {
+      throw new NotFoundException(`Post ${id} no encontrado`);
+    }
+
+    return post;
   }
 
-  update(id: number, updatePostDto: UpdatePostDto) {
-    return `This action updates a #${id} post`;
+  async update(id: string, updatePostDto: UpdatePostDto) {
+    const post = await this.findOne(id);
+    Object.assign(post, updatePostDto);
+    return this.postRepository.save(post);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} post`;
+  async remove(id: string) {
+    const post = await this.findOne(id);
+    await this.postRepository.remove(post);
+    return { deleted: true };
   }
 }
