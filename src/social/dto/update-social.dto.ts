@@ -1,6 +1,4 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
-import { CreateGroupDto } from './create-group.dto';
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateSocialDto } from './create-social.dto';
 
-export class UpdateGroupDto extends PartialType(
-    OmitType(CreateGroupDto, ['creator_id'] as const),
-) {}
+export class UpdateSocialDto extends PartialType(CreateSocialDto) {}
