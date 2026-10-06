@@ -1,26 +1,53 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Comments } from '../../entities'; 
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 
 @Injectable()
 export class CommentsService {
+  constructor(
+    @InjectRepository(Comments)
+    private readonly commentsRepository: Repository<Comments>,
+  ) {}
+
   create(createCommentDto: CreateCommentDto) {
-    return 'This action adds a new comment';
+    const comment = this.commentsRepository.create(createCommentDto);
+    return this.commentsRepository.save(comment);
   }
 
-  findAll() {
-    return `This action returns all comments`;
+  findAllByPost(postId: string) {
+    // Solo comentarios raíz, cada uno trae sus respuestas.
+    return this.commentsRepository.find({
+      where: { post_id: postId, parent_comment_id: null },
+      relations: { user: true, replies: { user: true } },
+      order: { created_at: 'ASC' },
+    });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} comment`;
+  async findOne(id: string) {
+    const comment = await this.commentsRepository.findOne({
+      where: { id },
+      relations: { user: true, replies: { user: true } },
+    });
+
+    if (!comment) {
+      throw new NotFoundException(`Comentario ${id} no encontrado`);
+    }
+
+    return comment;
   }
 
-  update(id: number, updateCommentDto: UpdateCommentDto) {
-    return `This action updates a #${id} comment`;
+  async update(id: string, updateCommentDto: UpdateCommentDto) {
+    const comment = await this.findOne(id);
+    Object.assign(comment, updateCommentDto);
+    return this.commentsRepository.save(comment);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} comment`;
+  async remove(id: string) {
+    const comment = await this.findOne(id);
+    await this.commentsRepository.remove(comment);
+    return { deleted: true };
   }
 }
