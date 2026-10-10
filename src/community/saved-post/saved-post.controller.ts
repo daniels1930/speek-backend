@@ -1,34 +1,27 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { SavedPostService } from './saved-post.service';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { ParseBigintPipe } from '../common/parse-bigint.pipe';
 import { CreateSavedPostDto } from './dto/create-saved-post.dto';
-import { UpdateSavedPostDto } from './dto/update-saved-post.dto';
+import { SavedPostService } from './saved-post.service';
 
 @Controller('saved-post')
 export class SavedPostController {
   constructor(private readonly savedPostService: SavedPostService) {}
 
   @Post()
-  create(@Body() createSavedPostDto: CreateSavedPostDto) {
-    return this.savedPostService.create(createSavedPostDto);
+  create(@Body() dto: CreateSavedPostDto) {
+    return this.savedPostService.create(dto);
   }
 
-  @Get()
-  findAll() {
-    return this.savedPostService.findAll();
+  @Get('user/:userId')
+  findAllByUser(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.savedPostService.findAllByUser(userId);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.savedPostService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateSavedPostDto: UpdateSavedPostDto) {
-    return this.savedPostService.update(+id, updateSavedPostDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.savedPostService.remove(+id);
+  @Delete(':userId/:postId')
+  remove(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('postId', ParseBigintPipe) postId: string,
+  ) {
+    return this.savedPostService.remove(userId, postId);
   }
 }
