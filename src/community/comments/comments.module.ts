@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Comments } from '../../entities'; // ajusta esta ruta a donde tengas tu carpeta de entities
+import { Comments, GroupMembers, Post, User } from '../../entities';
 import { CommentsService } from './comments.service';
 import { CommentsController } from './comments.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Comments])],
+  // Post, User y GroupMembers: para validar el post, el autor y la membresía del grupo
+  imports: [TypeOrmModule.forFeature([Comments, Post, User, GroupMembers])],
   controllers: [CommentsController],
   providers: [CommentsService],
 })

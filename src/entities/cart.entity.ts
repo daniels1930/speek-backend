@@ -10,7 +10,7 @@ export class Cart {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'user_id', type: 'bigint', insert: false, update: false })
   user_id: string;
 
   @Column({ name: 'product_id', type: 'bigint', insert: false, update: false })

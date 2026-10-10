@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { ModificationCatalog } from '../../entities/modificationcatalog.entity';
 import { Modifications } from '../../entities/modifications.entity';
 import { Product } from '../../entities/product.entity';
 import { Question } from '../../entities/question.entity';
@@ -12,7 +13,12 @@ import { ModificationsController } from './modifications.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Modifications, Product, Question]),
+    TypeOrmModule.forFeature([
+      Modifications,
+      ModificationCatalog,
+      Product,
+      Question,
+    ]),
     CarModule,
     ModificationCatalogModule,
   ],

@@ -17,7 +17,7 @@ export class Group {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @Column({ name: 'creator_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'creator_id', type: 'bigint', insert: false, update: false })
   creator_id: string;
 
   @Column({ type: 'text', nullable: true })

@@ -86,10 +86,13 @@ export class ModificationCatalogService {
       }
     }
 
-    await this.modificationCatalogRepository.update(
-      id,
-      updateModificationCatalogDto,
-    );
+    // update() con un objeto vacío lanza error (500): si no llegó nada, se devuelve tal cual
+    if (Object.keys(updateModificationCatalogDto).length > 0) {
+      await this.modificationCatalogRepository.update(
+        id,
+        updateModificationCatalogDto,
+      );
+    }
     return await this.modificationCatalogRepository.findOneBy({
       id: String(id),
     });
@@ -107,9 +110,12 @@ export class ModificationCatalogService {
     }
 
     const result = await this.modificationCatalogRepository.delete(id);
-    if (result.affected) {
-      return { id };
+    // si no borró nada es porque no existía -> 404
+    if (!result.affected) {
+      throw new NotFoundException(
+        `ModificationCatalog with id ${id} not found`,
+      );
     }
-    return null;
+    return { id };
   }
 }

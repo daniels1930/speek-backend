@@ -10,7 +10,7 @@ export class Garage {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'user_id', type: 'uuid', unique: true })
+  @Column({ name: 'user_id', type: 'bigint', unique: true })
   user_id: string;
 
   @OneToOne(() => User, (user) => user.garage)

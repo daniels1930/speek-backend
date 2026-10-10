@@ -20,7 +20,7 @@ export class Car {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'user_id', type: 'uuid' })
+  @Column({ name: 'user_id', type: 'bigint' })
   user_id: string;
 
   @Column({ name: 'garage_id', type: 'bigint', nullable: true })

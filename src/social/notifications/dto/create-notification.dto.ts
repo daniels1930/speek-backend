@@ -1,8 +1,8 @@
-import { IsNotEmpty, IsNumberString, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsNumberString, IsOptional, IsString } from 'class-validator';
 
 export class CreateNotificationDto {
     @IsNotEmpty()
-    @IsUUID()
+    @IsNumberString()
     user_id: string;
 
     @IsNotEmpty()

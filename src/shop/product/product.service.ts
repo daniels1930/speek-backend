@@ -28,7 +28,7 @@ export class ProductService {
   private validar(dto: Partial<CreateProductDto>, esCreacion: boolean) {
     if (esCreacion || dto.name !== undefined) {
       if (typeof dto.name !== 'string' || dto.name.trim() === '') {
-        throw new BadRequestException('El nombre es obligatorio');
+        throw new BadRequestException('Name is required');
       }
     }
     if (esCreacion || dto.price !== undefined) {
@@ -39,12 +39,12 @@ export class ProductService {
         isNaN(Number(dto.price)) ||
         Number(dto.price) < 0
       ) {
-        throw new BadRequestException('El precio debe ser un número mayor o igual a 0');
+        throw new BadRequestException('Price must be a number greater than or equal to 0');
       }
     }
     // Object.values(enum) returns the allowed values ('carro', 'moto')
     if (dto.vehicle_type !== undefined && !Object.values(ProductVehicleType).includes(dto.vehicle_type)) {
-      throw new BadRequestException("vehicle_type debe ser 'carro' o 'moto'");
+      throw new BadRequestException("vehicle_type must be 'carro' or 'moto'");
     }
   }
 
@@ -52,7 +52,7 @@ export class ProductService {
   private async buscarCategoria(categoryId: string) {
     const category = await this.categoryRepository.findOneBy({ id: categoryId });
     if (!category) {
-      throw new NotFoundException(`No existe una categoría con id ${categoryId}`);
+      throw new NotFoundException(`Category with id ${categoryId} not found`);
     }
     return category;
   }
@@ -80,8 +80,8 @@ export class ProductService {
     return this.findOne(saved.id);
   }
 
-  // Lists products (SUP-78) with search by name (SUP-79), filters by category and vehicle
-  // type (SUP-80) and sorting (SUP-81). Every parameter is optional
+  // Lists products with search by name, filters by category and vehicle
+  // type and sorting. Every parameter is optional
 
   findAll(filtros: Record<string, string> = {}) {
     const where: FindOptionsWhere<Product> = {};
@@ -95,7 +95,7 @@ export class ProductService {
     }
     if (filtros.vehicle_type) {
       if (!Object.values(ProductVehicleType).includes(filtros.vehicle_type as ProductVehicleType)) {
-        throw new BadRequestException("vehicle_type debe ser 'carro' o 'moto'");
+        throw new BadRequestException("vehicle_type must be 'carro' or 'moto'");
       }
       where.vehicle_type = filtros.vehicle_type as ProductVehicleType;
     }
@@ -114,7 +114,7 @@ export class ProductService {
     });
   }
 
-  // Product detail (SUP-82): includes its category and its photo gallery.
+  // Product detail: includes its category and its photo gallery.
   // If it does not exist, throws NotFoundException (HTTP 404).
   
   async findOne(id: string) {
@@ -123,7 +123,7 @@ export class ProductService {
       relations: { category: true, photos: true },
     });
     if (!product) {
-      throw new NotFoundException(`No existe un producto con id ${id}`);
+      throw new NotFoundException(`Product with id ${id} not found`);
     }
     return product;
   }
@@ -137,7 +137,7 @@ export class ProductService {
     const category = category_id ? await this.buscarCategoria(category_id) : null;
     const product = await this.productRepository.preload({ id, ...datos });
     if (!product) {
-      throw new NotFoundException(`No existe un producto con id ${id}`);
+      throw new NotFoundException(`Product with id ${id} not found`);
     }
     await this.productRepository.save(product);
     if (category) {
@@ -161,7 +161,7 @@ export class ProductService {
     } catch (error) {
       if (error instanceof QueryFailedError && (error.driverError as { code?: string })?.code === '23503') {
         throw new ConflictException(
-          'No se puede eliminar el producto porque está siendo usado en pedidos, carritos u otros registros',
+          'Cannot delete this product because it is used in orders, carts, or other records',
         );
       }
       throw error;

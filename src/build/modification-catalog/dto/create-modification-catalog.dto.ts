@@ -6,7 +6,7 @@ import {
   MaxLength,
 } from 'class-validator';
 
-// Categorías del Build definidas en la propuesta y en el Jira (SUP-47), en inglés porque la página es en inglés
+// Categorías del Build definidas en la propuesta y en el Jira, en inglés porque la página es en inglés
 export const MODIFICATION_CATEGORIES = [
   'Wheels',
   'Tires',

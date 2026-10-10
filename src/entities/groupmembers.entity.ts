@@ -10,7 +10,7 @@ export class GroupMembers {
   @Column({ name: 'group_id', type: 'bigint', insert: false, update: false })
   group_id: string;
 
-  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'user_id', type: 'bigint', insert: false, update: false })
   user_id: string;
 
   @Column({ name: 'joined_at', type: 'timestamp with time zone', default: () => 'now()' })

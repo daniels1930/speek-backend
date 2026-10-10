@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateGroupDto {
     @IsNotEmpty()
@@ -9,10 +9,9 @@ export class CreateGroupDto {
     @IsString()
     description?: string;
 
-  // Quién crea el grupo. Se valida que exista como usuario real.
-    @IsNotEmpty()
-    @IsUUID()
-    creator_id: string;
+  // Quién crea el grupo.
+  // Sale del token (req.user.id): lo pone el controller. Sin decoradores -> si el cliente lo manda, 400
+    declare creator_id: string; // "declare": solo el tipo, no crea la propiedad (si no, el ValidationPipe la rechaza aunque no venga)
 
     @IsOptional()
     @IsString()

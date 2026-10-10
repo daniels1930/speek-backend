@@ -5,7 +5,6 @@ import {
   IsOptional,
   IsString,
   IsUrl,
-  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -14,12 +13,6 @@ import {
 import { CarType } from '../../../entities/car.entity';
 
 export class CreateCarDto {
-  @IsUUID('all', { message: 'The user id must be a valid UUID' })
-  @IsNotEmpty({
-    message: 'The id of the vehicle owner is required',
-  })
-  userId: string;
-
   @IsString({ message: 'The vehicle name must be a string' })
   @IsNotEmpty({ message: 'The vehicle name is required' })
   @MaxLength(80, {

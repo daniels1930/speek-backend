@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Cart } from '../../entities/cart.entity';
@@ -7,10 +7,10 @@ import { User } from '../../entities/user.entity';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 
-// Format of a uuid; user ids are uuid in the database.
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Los ids de usuario son bigint: texto de solo dígitos (ej. '2').
+const ID_REGEX = /^[1-9]\d*$/;
 
-// Order logic, meaning the confirmed purchase (SUP-86).
+// Order logic, meaning the confirmed purchase.
 @Injectable()
 export class OrdersService {
   constructor(
@@ -22,20 +22,39 @@ export class OrdersService {
     private readonly dataSource: DataSource,
   ) {}
 
-  // Turns a user's cart into an order. Everything happens inside a transaction:
+  // resumen que el frontend muestra antes de que el usuario confirme la compra.
+  async preview(userId: string) {
+    if (!ID_REGEX.test(userId)) {
+      throw new BadRequestException('user_id must be a valid id');
+    }
+    const cartItems = await this.dataSource.getRepository(Cart).find({
+      where: { user_id: userId },
+      relations: { product: true },
+    });
+    if (cartItems.length === 0) {
+      throw new BadRequestException('The cart is empty');
+    }
+    const total = cartItems.reduce(
+      (sum, item) => sum + Number(item.product.price) * item.quantity,
+      0,
+    );
+    return { items: cartItems, total, confirmation_required: true };
+  }
+
+  // Turns a user's cart into an order after the client confirms the preview. Everything happens inside a transaction:
   // if anything fails halfway, everything is rolled back, so we never end up with an order
   // without items or a half-emptied cart. 
 
   async create(dto: CreateOrderDto) {
     if (!dto.user_id) {
-      throw new BadRequestException('user_id es obligatorio');
+      throw new BadRequestException('user_id is required');
     }
-    if (!UUID_REGEX.test(dto.user_id)) {
-      throw new BadRequestException('user_id debe ser un uuid válido');
+    if (!ID_REGEX.test(dto.user_id)) {
+      throw new BadRequestException('user_id must be a valid id');
     }
     const user = await this.userRepository.findOneBy({ id: dto.user_id });
     if (!user) {
-      throw new NotFoundException(`No existe un usuario con id ${dto.user_id}`);
+      throw new NotFoundException(`User with id ${dto.user_id} not found`);
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -44,7 +63,7 @@ export class OrdersService {
         relations: { product: true },
       });
       if (cartItems.length === 0) {
-        throw new BadRequestException('El carrito está vacío');
+        throw new BadRequestException('The cart is empty');
       }
 
       // Total = sum of (price × quantity)
@@ -82,8 +101,8 @@ export class OrdersService {
 
   // Lists a user's orders, from newest to oldest.
   findByUser(userId: string) {
-    if (!UUID_REGEX.test(userId)) {
-      throw new BadRequestException('user_id debe ser un uuid válido');
+    if (!ID_REGEX.test(userId)) {
+      throw new BadRequestException('user_id must be a valid id');
     }
     return this.ordersRepository.find({
       where: { user_id: userId },
@@ -93,13 +112,23 @@ export class OrdersService {
   }
 
   // Finds an order by id with its items; responds 404 if it does not exist.
-  async findOne(id: string) {
+  async findOne(id: string, currentUser?: User) {
     const order = await this.ordersRepository.findOne({
       where: { id },
       relations: { items: { product: true } },
     });
     if (!order) {
-      throw new NotFoundException(`No existe un pedido con id ${id}`);
+      throw new NotFoundException(`Order with id ${id} not found`);
+    }
+    // only the buyer or the shop admin (manage_shop) can see an order
+    if (
+      currentUser &&
+      order.user_id !== currentUser.id &&
+      !currentUser.role?.role_permissions?.some(
+        (rolePermission) => rolePermission.permission.code === 'manage_shop',
+      )
+    ) {
+      throw new ForbiddenException('You can only view your own orders');
     }
     return order;
   }
@@ -109,11 +138,11 @@ export class OrdersService {
   
   async update(id: string, dto: UpdateOrderDto) {
     if (!Object.values(OrderStatus).includes(dto.status)) {
-      throw new BadRequestException("status debe ser 'pending', 'completed' o 'cancelled'");
+      throw new BadRequestException("status must be 'pending', 'completed', or 'cancelled'");
     }
     const order = await this.findOne(id);
     if (order.status !== OrderStatus.Pending) {
-      throw new BadRequestException('Solo se puede cambiar el estado de un pedido pendiente');
+      throw new BadRequestException('Only a pending order can have its status changed');
     }
     order.status = dto.status;
     await this.ordersRepository.save(order);

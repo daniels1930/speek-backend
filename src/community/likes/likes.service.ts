@@ -1,8 +1,10 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Likes, Post } from '../../entities'; // ajusta esta ruta a donde tengas tu carpeta de entities
+import { Likes, Post, User } from '../../entities'; // ajusta esta ruta a donde tengas tu carpeta de entities
 import { assertPostExists } from '../common/assert-post-exists';
+import { assertUserExists } from '../common/assert-user-exists';
+import { notifyUser } from '../../social/notifications/notify-user';
 import { CreateLikeDto } from './dto/create-like.dto';
 
 @Injectable()
@@ -12,18 +14,21 @@ export class LikesService {
     private readonly likesRepository: Repository<Likes>,
     @InjectRepository(Post)
     private readonly postRepository: Repository<Post>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
 
-  // SUP-61: dar like. Devuelve el contador actualizado.
+  // dar like. Devuelve el contador actualizado.
   async create(dto: CreateLikeDto) {
     await assertPostExists(this.postRepository, dto.post_id);
+    await assertUserExists(this.userRepository, dto.user_id);
 
     const existing = await this.likesRepository.findOne({
       where: { post_id: dto.post_id, user_id: dto.user_id },
     });
 
     if (existing) {
-      throw new ConflictException('Este usuario ya le dio like a este post');
+      throw new ConflictException('This user has already liked this post');
     }
 
     // Columnas FK con insert:false -> la relación se asigna con el objeto
@@ -33,6 +38,19 @@ export class LikesService {
         user: { id: dto.user_id },
       }),
     );
+
+    // aviso al autor del post (si tiene activadas las notificaciones de likes)
+    const post = await this.postRepository.findOneBy({ id: dto.post_id });
+    const actor = await this.userRepository.findOneBy({ id: dto.user_id });
+    await notifyUser(this.likesRepository, {
+      userId: post!.user_id,
+      actorId: dto.user_id,
+      preference: 'notify_likes',
+      type: 'new_like',
+      referenceType: 'post',
+      referenceId: dto.post_id,
+      message: `${actor!.username} liked your post`,
+    });
 
     return { liked: true, count: await this.countByPost(dto.post_id) };
   }
@@ -44,7 +62,7 @@ export class LikesService {
     });
 
     if (!like) {
-      throw new NotFoundException('Este usuario no le ha dado like a este post');
+      throw new NotFoundException('This user has not liked this post');
     }
 
     await this.likesRepository.remove(like);
@@ -54,6 +72,7 @@ export class LikesService {
   // Un solo botón en el frontend: si ya tenía like lo quita, si no lo pone.
   async toggle(dto: CreateLikeDto) {
     await assertPostExists(this.postRepository, dto.post_id);
+    await assertUserExists(this.userRepository, dto.user_id);
 
     const existing = await this.likesRepository.findOne({
       where: { post_id: dto.post_id, user_id: dto.user_id },

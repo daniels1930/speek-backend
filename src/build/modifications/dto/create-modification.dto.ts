@@ -26,6 +26,12 @@ export class CreateModificationDto {
   })
   modificationCatalogId: number;
 
+  // nombre del producto; si no se manda, se usa el nombre del tipo de catálogo
+  @IsOptional()
+  @IsString({ message: 'The product name must be a string' })
+  @MaxLength(150, { message: 'The product name cannot exceed 150 characters' })
+  name?: string;
+
   @IsOptional()
   @IsString({ message: 'The brand must be a string' })
   @MaxLength(100, { message: 'The brand cannot exceed 100 characters' })

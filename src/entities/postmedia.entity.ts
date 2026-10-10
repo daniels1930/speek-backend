@@ -11,7 +11,7 @@ export class PostMedia {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
-  @Column({ name: 'post_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'post_id', type: 'bigint' })
   post_id: string;
 
   @Column({ name: 'media_url', type: 'text' })

@@ -6,7 +6,7 @@ import { Product } from '../../entities/product.entity';
 import { CreateProductPhotoDto } from './dto/create-product-photo.dto';
 import { UpdateProductPhotoDto } from './dto/update-product-photo.dto';
 
-// Logic for each product's photo gallery (part of the product detail, SUP-82).
+// Logic for each product's photo gallery (part of the product detail ).
 @Injectable()
 export class ProductPhotosService {
   constructor(
@@ -19,7 +19,7 @@ export class ProductPhotosService {
   // The URL cannot be empty.
   private validarUrl(url: string) {
     if (typeof url !== 'string' || url.trim() === '') {
-      throw new BadRequestException('photo_url es obligatorio');
+      throw new BadRequestException('photo_url is required');
     }
   }
 
@@ -30,12 +30,12 @@ export class ProductPhotosService {
   
   async create(dto: CreateProductPhotoDto) {
     if (!dto.product_id) {
-      throw new BadRequestException('product_id es obligatorio');
+      throw new BadRequestException('product_id is required');
     }
     this.validarUrl(dto.photo_url);
     const product = await this.productRepository.findOneBy({ id: dto.product_id });
     if (!product) {
-      throw new NotFoundException(`No existe un producto con id ${dto.product_id}`);
+      throw new NotFoundException(`Product with id ${dto.product_id} not found`);
     }
     const filas = await this.photosRepository.query(
       'INSERT INTO "public"."ProductPhotos"("product_id", "photo_url") VALUES ($1, $2) RETURNING "id"',
@@ -57,7 +57,7 @@ export class ProductPhotosService {
   async findOne(id: string) {
     const photo = await this.photosRepository.findOneBy({ id });
     if (!photo) {
-      throw new NotFoundException(`No existe una foto con id ${id}`);
+      throw new NotFoundException(`Photo with id ${id} not found`);
     }
     return photo;
   }

@@ -5,7 +5,7 @@ import { ProductCategory } from '../../entities/productcategory.entity';
 import { CreateProductCategoryDto } from './dto/create-product-category.dto';
 import { UpdateProductCategoryDto } from './dto/update-product-category.dto';
 
-// Logic for product categories; it is the basis for filtering the Shop (SUP-80).
+// Logic for product categories; it is the basis for filtering the Shop.
 
 @Injectable()
 export class ProductCategoryService {
@@ -19,11 +19,11 @@ export class ProductCategoryService {
 
   private async validarNombre(name: string) {
     if (typeof name !== 'string' || name.trim() === '') {
-      throw new BadRequestException('El nombre es obligatorio');
+      throw new BadRequestException('Name is required');
     }
     const existente = await this.categoryRepository.findOneBy({ name: name.trim() });
     if (existente) {
-      throw new ConflictException(`Ya existe una categoría llamada '${name.trim()}'`);
+      throw new ConflictException(`A category named '${name.trim()}' already exists`);
     }
   }
 
@@ -46,7 +46,7 @@ export class ProductCategoryService {
   async findOne(id: string) {
     const category = await this.categoryRepository.findOneBy({ id });
     if (!category) {
-      throw new NotFoundException(`No existe una categoría con id ${id}`);
+      throw new NotFoundException(`Category with id ${id} not found`);
     }
     return category;
   }
@@ -71,10 +71,10 @@ export class ProductCategoryService {
       relations: { products: true },
     });
     if (!category) {
-      throw new NotFoundException(`No existe una categoría con id ${id}`);
+      throw new NotFoundException(`Category with id ${id} not found`);
     }
     if (category.products.length > 0) {
-      throw new BadRequestException('No se puede eliminar una categoría que tiene productos');
+      throw new BadRequestException('A category with products cannot be deleted');
     }
     return this.categoryRepository.remove(category);
   }

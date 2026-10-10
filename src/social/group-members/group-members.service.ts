@@ -1,5 +1,5 @@
 
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Group } from '../../entities/group.entity';
@@ -8,7 +8,7 @@ import { User } from '../../entities/user.entity';
 import { CreateGroupMemberDto } from './dto/create-group-member.dto';
 import { UpdateGroupMemberDto } from './dto/update-group-member.dto';
 
-// Unirse (SUP-69) y salir (SUP-70) de un grupo.
+// Unirse y salir de un grupo.
 @Injectable()
 export class GroupMembersService {
   constructor(
@@ -22,13 +22,13 @@ export class GroupMembersService {
 
   private async buscarGrupo(groupId: string) {
     const group = await this.groupRepository.findOneBy({ id: groupId });
-    if (!group) throw new NotFoundException(`No existe un grupo con id ${groupId}`);
+    if (!group) throw new NotFoundException(`Group with id ${groupId} not found`);
     return group;
   }
 
   private async buscarUsuario(userId: string) {
     const user = await this.userRepository.findOneBy({ id: userId });
-    if (!user) throw new NotFoundException(`No existe un usuario con id ${userId}`);
+    if (!user) throw new NotFoundException(`User with id ${userId} not found`);
     return user;
   }
 
@@ -42,7 +42,7 @@ export class GroupMembersService {
       user_id: dto.user_id,
     });
     if (yaEsMiembro) {
-      throw new ConflictException('El usuario ya es miembro de este grupo');
+      throw new ConflictException('The user is already a member of this group');
     }
 
     const filas = await this.groupMembersRepository.query(
@@ -69,17 +69,26 @@ export class GroupMembersService {
       where: { id },
       relations: { group: true, user: true },
     });
-    if (!member) throw new NotFoundException(`No existe una membresía con id ${id}`);
+    if (!member) throw new NotFoundException(`Membership with id ${id} not found`);
     return member;
   }
 
   // Una membresía no tiene nada editable: para "cambiar" se sale y se vuelve a unir.
   update(_id: string, _dto: UpdateGroupMemberDto) {
-    throw new BadRequestException('Una membresía no se edita: sal del grupo y únete de nuevo si es necesario');
+    throw new BadRequestException('A membership cannot be edited. Leave and join the group again if needed');
   }
 
-  async remove(id: string) {
+  // salir del grupo (cada uno sale él mismo; el admin puede sacar a alguien)
+  async remove(id: string, currentUser: User) {
     const member = await this.findOne(id);
+    if (
+      member.user_id !== currentUser.id &&
+      !currentUser.role?.role_permissions?.some(
+        (rolePermission) => rolePermission.permission.code === 'moderate_content',
+      )
+    ) {
+      throw new ForbiddenException('Only the owner can perform this action');
+    }
     return this.groupMembersRepository.remove(member);
   }
 }

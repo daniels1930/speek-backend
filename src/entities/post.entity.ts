@@ -15,16 +15,16 @@ export class Post {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'user_id', type: 'bigint' })
   user_id: string;
 
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @Column({ name: 'car_id', type: 'bigint', nullable: true, insert: false, update: false })
+  @Column({ name: 'car_id', type: 'bigint', nullable: true })
   car_id: string | null;
 
-  @Column({ name: 'group_id', type: 'bigint', nullable: true, insert: false, update: false })
+  @Column({ name: 'group_id', type: 'bigint', nullable: true })
   group_id: string | null;
 
   @ManyToOne(() => User, (user) => user.posts)

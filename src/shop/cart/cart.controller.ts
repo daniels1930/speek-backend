@@ -1,35 +1,38 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Controller, Post, Body, Patch, Param, Delete, Get, Req, UseGuards } from '@nestjs/common';
+import { Permissions } from '../../auth/decorators/permissions.decorator';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../auth/guards/permissions.guard';
+import type { AuthenticatedRequest } from '../../auth/interfaces/authenticated-request.interface';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
+import { ParseBigintPipe } from '../../community/common/parse-bigint.pipe';
 
-// Cart routes, all under /cart.
-
+// The cart belongs to the logged user: the user always comes from the token
 @Controller('cart')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('manage_cart')
 export class CartController {
   constructor(private readonly cartService: CartService) {}
 
-  
   @Post()
-  create(@Body() dto: CreateCartDto) {
-    return this.cartService.create(dto);
+  create(@Body() dto: CreateCartDto, @Req() req: AuthenticatedRequest) {
+    return this.cartService.create({ ...dto, user_id: req.user!.id });
   }
 
-
-  @Get('user/:userId')
-  findByUser(@Param('userId') userId: string) {
-    return this.cartService.findByUser(userId);
+  // My cart with the total
+  @Get('me')
+  findMine(@Req() req: AuthenticatedRequest) {
+    return this.cartService.findByUser(req.user!.id);
   }
 
-  
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateCartDto) {
-    return this.cartService.update(id, dto);
+  update(@Param('id', ParseBigintPipe) id: string, @Body() dto: UpdateCartDto, @Req() req: AuthenticatedRequest) {
+    return this.cartService.update(id, dto, req.user!);
   }
-
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.cartService.remove(id);
+  remove(@Param('id', ParseBigintPipe) id: string, @Req() req: AuthenticatedRequest) {
+    return this.cartService.remove(id, req.user!);
   }
 }

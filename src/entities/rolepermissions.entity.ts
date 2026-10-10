@@ -8,10 +8,10 @@ export class RolePermissions {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
-  @Column({ name: 'role_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'role_id', type: 'bigint' })
   role_id: string;
 
-  @Column({ name: 'permission_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'permission_id', type: 'bigint' })
   permission_id: string;
 
   @ManyToOne(() => Roles, (role) => role.role_permissions)

@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,7 +11,6 @@ import { Car } from '../../entities/car.entity';
 import { Garage } from '../../entities/garage.entity';
 import { User } from '../../entities/user.entity';
 
-import { CreateGarageDto } from './dto/create-garage.dto';
 
 @Injectable()
 export class GarageService {
@@ -24,9 +24,10 @@ export class GarageService {
   ) {}
 
   // Crea el garage de un usuario. Cada usuario tiene un único garage (relación 1 a 1)
-  async create(createGarageDto: CreateGarageDto) {
+  // El garage es del usuario del token (o se crea solo al registrar su primer vehículo)
+  async create(userId: string) {
     const user = await this.userRepository.findOneBy({
-      id: createGarageDto.userId,
+      id: userId,
     });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -75,7 +76,23 @@ export class GarageService {
   }
 
   // No se permite borrar un garage que todavía tiene vehículos
-  async remove(id: number) {
+  async remove(id: number, currentUser: User) {
+    const garage = await this.garageRepository.findOne({
+      where: { id: String(id) },
+      relations: { user: true },
+    });
+    if (!garage) {
+      throw new NotFoundException(`Garage with id ${id} not found`);
+    }
+    if (
+      garage.user.id !== currentUser.id &&
+      !currentUser.role?.role_permissions?.some(
+        (rolePermission) => rolePermission.permission.code === 'moderate_content',
+      )
+    ) {
+      throw new ForbiddenException('Only the owner can perform this action');
+    }
+
     const carsCount = await this.carRepository.count({
       where: { garage: { id: String(id) } },
     });
@@ -86,9 +103,10 @@ export class GarageService {
     }
 
     const result = await this.garageRepository.delete(id);
-    if (result.affected) {
-      return { id };
+    // si no borró nada es porque no existía -> 404
+    if (!result.affected) {
+      throw new NotFoundException(`Garage with id ${id} not found`);
     }
-    return null;
+    return { id };
   }
 }

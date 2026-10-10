@@ -25,14 +25,14 @@ export class OrderItemsService {
   // The quantity must be an integer of 1 or more.
   private validarCantidad(quantity: number) {
     if (!Number.isInteger(quantity) || quantity < 1) {
-      throw new BadRequestException('La cantidad debe ser un número entero mayor o igual a 1');
+      throw new BadRequestException('Quantity must be an integer greater than or equal to 1');
     }
   }
 
   // The price must be a number greater than or equal to 0.
   private validarPrecio(price: string) {
     if (`${price}`.trim() === '' || isNaN(Number(price)) || Number(price) < 0) {
-      throw new BadRequestException('price_at_purchase debe ser un número mayor o igual a 0');
+      throw new BadRequestException('price_at_purchase must be a number greater than or equal to 0');
     }
   }
 
@@ -46,17 +46,17 @@ export class OrderItemsService {
   // reject the row (both columns are NOT NULL).
   async create(dto: CreateOrderItemDto) {
     if (!dto.order_id || !dto.product_id) {
-      throw new BadRequestException('order_id y product_id son obligatorios');
+      throw new BadRequestException('order_id and product_id are required');
     }
     this.validarCantidad(dto.quantity);
 
     const order = await this.ordersRepository.findOneBy({ id: dto.order_id });
     if (!order) {
-      throw new NotFoundException(`No existe un pedido con id ${dto.order_id}`);
+      throw new NotFoundException(`Order with id ${dto.order_id} not found`);
     }
     const product = await this.productRepository.findOneBy({ id: dto.product_id });
     if (!product) {
-      throw new NotFoundException(`No existe un producto con id ${dto.product_id}`);
+      throw new NotFoundException(`Product with id ${dto.product_id} not found`);
     }
 
     const price = dto.price_at_purchase ?? product.price;
@@ -86,7 +86,7 @@ export class OrderItemsService {
       relations: { product: true },
     });
     if (!item) {
-      throw new NotFoundException(`No existe un ítem de pedido con id ${id}`);
+      throw new NotFoundException(`Order item with id ${id} not found`);
     }
     return item;
   }

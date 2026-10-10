@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Notifications } from '../../entities/notifications.entity';
@@ -6,7 +6,7 @@ import { User } from '../../entities/user.entity';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { UpdateNotificationDto } from './dto/update-notification.dto';
 
-// Notificaciones del usuario (ej. SUP-35: alguien preguntó sobre tu vehículo).
+// Notificaciones del usuario (ej. alguien preguntó sobre tu vehículo).
 @Injectable()
 export class NotificationsService {
   constructor(
@@ -18,7 +18,7 @@ export class NotificationsService {
 
   private async buscarUsuario(userId: string) {
     const user = await this.userRepository.findOneBy({ id: userId });
-    if (!user) throw new NotFoundException(`No existe un usuario con id ${userId}`);
+    if (!user) throw new NotFoundException(`User with id ${userId} not found`);
     return user;
   }
 
@@ -42,21 +42,25 @@ export class NotificationsService {
     return this.notificationsRepository.find({ where, order: { created_at: 'DESC' } });
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, currentUser?: User) {
     const notification = await this.notificationsRepository.findOneBy({ id });
-    if (!notification) throw new NotFoundException(`No existe una notificación con id ${id}`);
+    if (!notification) throw new NotFoundException(`Notification with id ${id} not found`);
+    // cada usuario solo ve sus notificaciones
+    if (currentUser && notification.user_id !== currentUser.id) {
+      throw new ForbiddenException('Only the owner can perform this action');
+    }
     return notification;
   }
 
   // En la práctica, lo único que se edita es marcarla como leída.
-  async update(id: string, dto: UpdateNotificationDto) {
-    const notification = await this.findOne(id);
+  async update(id: string, dto: UpdateNotificationDto, currentUser: User) {
+    const notification = await this.findOne(id, currentUser);
     if (dto.is_read !== undefined) notification.is_read = dto.is_read;
     return this.notificationsRepository.save(notification);
   }
 
-  async remove(id: string) {
-    const notification = await this.findOne(id);
+  async remove(id: string, currentUser: User) {
+    const notification = await this.findOne(id, currentUser);
     return this.notificationsRepository.remove(notification);
   }
 }

@@ -25,6 +25,9 @@ export class Modifications {
   modification_catalog_id: string;
 
   @Column({ type: 'text', nullable: true })
+  name: string | null; // nombre del producto que escribe el usuario (si no, el del catálogo)
+
+  @Column({ type: 'text', nullable: true })
   brand: string | null; // marca específica de esta instalación (puede variar aunque el tipo de catálogo sea el mismo)
 
   @Column({ name: 'install_date', type: 'date', nullable: true })

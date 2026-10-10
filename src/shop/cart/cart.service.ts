@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cart } from '../../entities/cart.entity';
@@ -7,10 +7,10 @@ import { User } from '../../entities/user.entity';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
 
-// Format of a uuid; user ids are uuid in the database.
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Los ids de usuario son bigint: texto de solo dígitos (ej. '2').
+const ID_REGEX = /^[1-9]\d*$/;
 
-// Shopping cart logic (SUP-84 and SUP-85).
+// Shopping cart logic.
 // Each row of the Cart table is one product inside a user's cart, with its quantity.
 @Injectable()
 export class CartService {
@@ -26,18 +26,18 @@ export class CartService {
   // The quantity must be an integer of 1 or more.
   private validarCantidad(quantity: number) {
     if (!Number.isInteger(quantity) || quantity < 1) {
-      throw new BadRequestException('La cantidad debe ser un número entero mayor o igual a 1');
+      throw new BadRequestException('Quantity must be an integer greater than or equal to 1');
     }
   }
 
-  // Checks that the id has uuid format (400 otherwise) and that the user exists (404 otherwise).
+  // Checks that the id is a valid id (400 otherwise) and that the user exists (404 otherwise).
   private async validarUsuario(userId: string) {
-    if (!UUID_REGEX.test(userId)) {
-      throw new BadRequestException('user_id debe ser un uuid válido');
+    if (!ID_REGEX.test(userId)) {
+      throw new BadRequestException('user_id must be a valid id');
     }
     const user = await this.userRepository.findOneBy({ id: userId });
     if (!user) {
-      throw new NotFoundException(`No existe un usuario con id ${userId}`);
+      throw new NotFoundException(`User with id ${userId} not found`);
     }
   }
 
@@ -46,7 +46,7 @@ export class CartService {
   
   async create(dto: CreateCartDto) {
     if (!dto.user_id || !dto.product_id) {
-      throw new BadRequestException('user_id y product_id son obligatorios');
+      throw new BadRequestException('user_id and product_id are required');
     }
     const quantity = dto.quantity ?? 1;
     this.validarCantidad(quantity);
@@ -55,7 +55,7 @@ export class CartService {
     // Check that the product exists before adding it (404 otherwise)
     const product = await this.productRepository.findOneBy({ id: dto.product_id });
     if (!product) {
-      throw new NotFoundException(`No existe un producto con id ${dto.product_id}`);
+      throw new NotFoundException(`Product with id ${dto.product_id} not found`);
     }
 
     // Is this product already in this user's cart?
@@ -82,12 +82,12 @@ export class CartService {
     });
   }
 
-  // Returns a user's cart (SUP-85) with each product's data and the total.
+  // Returns a user's cart with each product's data and the total.
   // Total = sum of (price × quantity) for every item.
  
   async findByUser(userId: string) {
-    if (!UUID_REGEX.test(userId)) {
-      throw new BadRequestException('user_id debe ser un uuid válido');
+    if (!ID_REGEX.test(userId)) {
+      throw new BadRequestException('user_id must be a valid id');
     }
     const items = await this.cartRepository.find({
       where: { user_id: userId },
@@ -102,21 +102,29 @@ export class CartService {
   }
 
   // Changes the quantity of a cart item (quantity is a normal writable column).
-  async update(id: string, dto: UpdateCartDto) {
+  async update(id: string, dto: UpdateCartDto, currentUser: User) {
     this.validarCantidad(dto.quantity);
     const item = await this.cartRepository.findOneBy({ id });
     if (!item) {
-      throw new NotFoundException(`No existe un ítem de carrito con id ${id}`);
+      throw new NotFoundException(`Cart item with id ${id} not found`);
+    }
+    // only the owner of the cart can change it
+    if (item.user_id !== currentUser.id) {
+      throw new ForbiddenException('Only the owner can perform this action');
     }
     item.quantity = dto.quantity;
     return this.cartRepository.save(item);
   }
 
   // Removes an item from the cart.
-  async remove(id: string) {
+  async remove(id: string, currentUser: User) {
     const item = await this.cartRepository.findOneBy({ id });
     if (!item) {
-      throw new NotFoundException(`No existe un ítem de carrito con id ${id}`);
+      throw new NotFoundException(`Cart item with id ${id} not found`);
+    }
+    // only the owner of the cart can change it
+    if (item.user_id !== currentUser.id) {
+      throw new ForbiddenException('Only the owner can perform this action');
     }
     return this.cartRepository.remove(item);
   }

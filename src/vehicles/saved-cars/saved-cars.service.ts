@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -23,13 +24,9 @@ export class SavedCarsService {
   ) {}
 
   // Guarda un vehículo en favoritos o en el Dream Garage de un usuario
-  async create(createSavedCarDto: CreateSavedCarDto) {
-    const user = await this.userRepository.findOneBy({
-      id: createSavedCarDto.userId,
-    });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+  // La lista es del usuario del token (req.user)
+  async create(createSavedCarDto: CreateSavedCarDto, currentUser: User) {
+    const user = currentUser;
 
     // findOne lanza NotFoundException si el vehículo no existe
     const car = await this.carService.findOne(createSavedCarDto.carId);
@@ -76,6 +73,24 @@ export class SavedCarsService {
     });
   }
 
+  // quiénes siguen (o guardaron) un vehículo. ej: context=following -> seguidores del vehículo
+  async findByCar(carId: number, context?: SavedCarsContext) {
+    // findOne lanza NotFoundException si el vehículo no existe
+    await this.carService.findOne(carId);
+
+    const where: any = { car: { id: String(carId) } };
+    if (context) {
+      where.context = context;
+    }
+
+    const savedCars = await this.savedCarsRepository.find({
+      where,
+      relations: { user: true },
+      order: { created_at: 'DESC' },
+    });
+    return { count: savedCars.length, users: savedCars };
+  }
+
   async findOne(id: number) {
     const savedCar = await this.savedCarsRepository.findOne({
       where: { id: String(id) },
@@ -87,11 +102,23 @@ export class SavedCarsService {
     return savedCar;
   }
 
-  async remove(id: number) {
-    const result = await this.savedCarsRepository.delete(id);
-    if (result.affected) {
-      return { id };
+  async remove(id: number, currentUser: User) {
+    const savedCar = await this.savedCarsRepository.findOneBy({
+      id: String(id),
+    });
+    if (!savedCar) {
+      throw new NotFoundException(`SavedCar with id ${id} not found`);
     }
-    return null;
+    if (
+      savedCar.user_id !== currentUser.id &&
+      !currentUser.role?.role_permissions?.some(
+        (rolePermission) => rolePermission.permission.code === 'moderate_content',
+      )
+    ) {
+      throw new ForbiddenException('Only the owner can perform this action');
+    }
+
+    await this.savedCarsRepository.delete(id);
+    return { id };
   }
 }

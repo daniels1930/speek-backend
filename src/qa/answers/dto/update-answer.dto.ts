@@ -1,4 +1,8 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
+
 import { CreateAnswerDto } from './create-answer.dto';
 
-export class UpdateAnswerDto extends PartialType(CreateAnswerDto) {}
+// Al editar solo cambia el texto de la respuesta
+export class UpdateAnswerDto extends PartialType(
+  OmitType(CreateAnswerDto, ['questionId'] as const),
+) {}

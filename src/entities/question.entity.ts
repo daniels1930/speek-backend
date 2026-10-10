@@ -18,13 +18,13 @@ export class Question {
   @Column({ name: 'question_text', type: 'text' })
   question_text: string;
 
-  @Column({ name: 'car_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'car_id', type: 'bigint' })
   car_id: string;
 
-  @Column({ name: 'from_user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'from_user_id', type: 'bigint' })
   from_user_id: string;
 
-  @Column({ name: 'modification_id', type: 'bigint', nullable: true, insert: false, update: false })
+  @Column({ name: 'modification_id', type: 'bigint', nullable: true })
   modification_id: string | null;
 
   @ManyToOne(() => Car, (car) => car.questions)
