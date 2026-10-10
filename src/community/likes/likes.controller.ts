@@ -1,34 +1,33 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { LikesService } from './likes.service';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { ParseBigintPipe } from '../common/parse-bigint.pipe';
 import { CreateLikeDto } from './dto/create-like.dto';
-import { UpdateLikeDto } from './dto/update-like.dto';
+import { LikesService } from './likes.service';
 
 @Controller('likes')
 export class LikesController {
   constructor(private readonly likesService: LikesService) {}
 
   @Post()
-  create(@Body() createLikeDto: CreateLikeDto) {
-    return this.likesService.create(createLikeDto);
+  create(@Body() dto: CreateLikeDto) {
+    return this.likesService.create(dto);
   }
 
-  @Get()
-  findAll() {
-    return this.likesService.findAll();
+  // Poner o quitar like con un solo botón
+  @Post('toggle')
+  toggle(@Body() dto: CreateLikeDto) {
+    return this.likesService.toggle(dto);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.likesService.findOne(+id);
+  @Get('post/:postId')
+  findAllByPost(@Param('postId', ParseBigintPipe) postId: string) {
+    return this.likesService.findAllByPost(postId);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateLikeDto: UpdateLikeDto) {
-    return this.likesService.update(+id, updateLikeDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.likesService.remove(+id);
+  @Delete(':postId/:userId')
+  remove(
+    @Param('postId', ParseBigintPipe) postId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.likesService.remove(postId, userId);
   }
 }
