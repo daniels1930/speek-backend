@@ -1,34 +1,25 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { PostMediaService } from './post-media.service';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { ParseBigintPipe } from '../common/parse-bigint.pipe';
 import { CreatePostMediaDto } from './dto/create-post-media.dto';
-import { UpdatePostMediaDto } from './dto/update-post-media.dto';
+import { PostMediaService } from './post-media.service';
 
 @Controller('post-media')
 export class PostMediaController {
   constructor(private readonly postMediaService: PostMediaService) {}
 
   @Post()
-  create(@Body() createPostMediaDto: CreatePostMediaDto) {
-    return this.postMediaService.create(createPostMediaDto);
+  create(@Body() dto: CreatePostMediaDto) {
+    return this.postMediaService.create(dto);
   }
 
-  @Get()
-  findAll() {
-    return this.postMediaService.findAll();
+  @Get('post/:postId')
+  findAllByPost(@Param('postId', ParseBigintPipe) postId: string) {
+    return this.postMediaService.findAllByPost(postId);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.postMediaService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updatePostMediaDto: UpdatePostMediaDto) {
-    return this.postMediaService.update(+id, updatePostMediaDto);
-  }
-
+  // DELETE /post-media/5?user_id=<uuid>   (con JWT: el user_id sale de req.user.id)
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.postMediaService.remove(+id);
+  remove(@Param('id', ParseBigintPipe) id: string, @Query('user_id', ParseUUIDPipe) userId: string) {
+    return this.postMediaService.remove(id, userId);
   }
 }
