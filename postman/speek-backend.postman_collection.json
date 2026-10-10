@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "e729d821-dd8f-5fca-9497-2e9cbc3815a1",
     "name": "Speek Backend - Supercoderosos",
-    "description": "Pruebas del backend real (NestJS + JWT + permisos).\n\nCómo usarla:\n1. Levantar la BD (docker compose up -d), cargar db/scripts/inserts.sql y correr el backend (npm run start:dev).\n2. Importar este archivo en Postman.\n3. Correr la colección completa con el Collection Runner (en orden): cada carpeta usa ids que guarda la anterior.\n\nQUIÉN HACE CADA PETICIÓN (el prefijo del nombre):\n  ADMIN:     Authorization → Bearer Token → {{tokenAdmin}}   (admin@speek.com, rol admin)\n  JUANES:    Authorization → Bearer Token → {{tokenJuanes}}  (juanes_z, rol user, dueño de los carros 1 y 2)\n  VALEN:     Authorization → Bearer Token → {{tokenValen}}   (valen_moto, rol user, dueña del carro 3)\n  PRUEBA:    Authorization → Bearer Token → {{tokenPrueba}}  (usuario nuevo que se crea en cada corrida)\n  SIN TOKEN: Authorization → No Auth\nNo hay que copiar tokens a mano: ya están puestos en cada petición y se llenan solos al correr los logins de la carpeta 00.\nSi corres una petición suelta, corre antes el login de ese usuario.\n\nUsuarios del seed (contraseña Password123!): admin@speek.com (admin), juanes_z y valen_moto (user).\nCada corrida registra un usuario qa_<timestamp> y la carpeta 99 lo elimina con todo su contenido.",
+    "description": "Pruebas del backend real (NestJS + JWT + permisos).\n\nCómo usarla:\n1. Levantar la BD (docker compose up -d), cargar db/scripts/inserts.sql y correr el backend (npm run start:dev).\n2. Importar este archivo en Postman.\n3. Correr la colección completa con el Collection Runner (en orden): cada carpeta usa ids que guarda la anterior.\n\nQUIÉN HACE CADA PETICIÓN (el prefijo del nombre):\n  ADMIN:     Authorization → Bearer Token → {{tokenAdmin}}     (admin@speek.com, rol admin)\n  USER:      Authorization → Bearer Token → {{tokenUser}}      (juanes_z, rol user, dueño de los carros 1 y 2)\n  OTRO USER: Authorization → Bearer Token → {{tokenOtroUser}}  (valen_moto, rol user: la \"otra persona\" para probar lo ajeno)\n  NUEVO:     Authorization → Bearer Token → {{tokenNuevo}}     (usuario que se registra en cada corrida y se borra al final)\n  SIN TOKEN: Authorization → No Auth\nNo hay que copiar tokens a mano: ya están puestos en cada petición y se llenan solos al correr los logins de la carpeta 00.\nSi corres una petición suelta, corre antes el login de ese usuario.\n\nUsuarios del seed (contraseña Password123!): admin@speek.com (admin), juanes_z y valen_moto (user).\nCada corrida registra un usuario NUEVO (qa_<timestamp>) y la carpeta 99 lo elimina con todo su contenido.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -10,7 +10,7 @@
     "bearer": [
       {
         "key": "token",
-        "value": "{{tokenPrueba}}",
+        "value": "{{tokenNuevo}}",
         "type": "string"
       }
     ]
@@ -18,10 +18,10 @@
   "item": [
     {
       "name": "00 - Auth",
-      "description": "Registro, login (correo o username), recuperar contraseña. Cada corrida crea un usuario de prueba qa_<timestamp>.",
+      "description": "Registro, login (correo o username), recuperar contraseña. Cada corrida registra un usuario NUEVO (qa_<timestamp>).",
       "item": [
         {
-          "name": "SIN TOKEN: Registrar usuario de prueba → guarda {{tokenPrueba}}",
+          "name": "SIN TOKEN: Registrar usuario NUEVO → guarda {{tokenNuevo}}",
           "event": [
             {
               "listen": "prerequest",
@@ -38,11 +38,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('SIN TOKEN: Registrar usuario de prueba → guarda {{tokenPrueba}} → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('SIN TOKEN: Registrar usuario NUEVO → guarda {{tokenNuevo}} → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "pm.test('rol user', () => pm.expect(json.user.role === 'user').to.be.true);",
                   "pm.test('no devuelve password_hash', () => pm.expect(!('password_hash' in json.user)).to.be.true);",
-                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenPrueba', json.access_token);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenNuevo', json.access_token);",
                   "if (pm.response.code < 300) pm.collectionVariables.set('idPrueba', json.user.id);"
                 ]
               }
@@ -223,17 +223,17 @@
           }
         },
         {
-          "name": "SIN TOKEN: Login JUANES por username → guarda {{tokenJuanes}}",
+          "name": "SIN TOKEN: Login USER (juanes_z, por username) → guarda {{tokenUser}}",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('SIN TOKEN: Login JUANES por username → guarda {{tokenJuanes}} → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('SIN TOKEN: Login USER (juanes_z, por username) → guarda {{tokenUser}} → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('trae el token', () => pm.expect(typeof json.access_token === 'string').to.be.true);",
-                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenJuanes', json.access_token);"
+                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenUser', json.access_token);"
                 ]
               }
             }
@@ -272,17 +272,17 @@
           }
         },
         {
-          "name": "SIN TOKEN: Login VALEN por correo → guarda {{tokenValen}}",
+          "name": "SIN TOKEN: Login OTRO USER (valen, por correo) → guarda {{tokenOtroUser}}",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('SIN TOKEN: Login VALEN por correo → guarda {{tokenValen}} → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('SIN TOKEN: Login OTRO USER (valen, por correo) → guarda {{tokenOtroUser}} → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('trae el token', () => pm.expect(typeof json.access_token === 'string').to.be.true);",
-                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenValen', json.access_token);"
+                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenOtroUser', json.access_token);"
                 ]
               }
             }
@@ -367,14 +367,14 @@
           }
         },
         {
-          "name": "PRUEBA: Quién soy (auth/me)",
+          "name": "NUEVO: Quién soy (auth/me)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Quién soy (auth/me) → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Quién soy (auth/me) → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('tiene permisos', () => pm.expect(Array.isArray(json.permissions) && json.permissions.length > 0).to.be.true);"
                 ]
@@ -399,13 +399,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -553,17 +553,17 @@
           }
         },
         {
-          "name": "SIN TOKEN: Login PRUEBA → guarda {{tokenPrueba}}",
+          "name": "SIN TOKEN: Login NUEVO → guarda {{tokenNuevo}}",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('SIN TOKEN: Login PRUEBA → guarda {{tokenPrueba}} → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('SIN TOKEN: Login NUEVO → guarda {{tokenNuevo}} → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('trae el token', () => pm.expect(typeof json.access_token === 'string').to.be.true);",
-                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenPrueba', json.access_token);"
+                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenNuevo', json.access_token);"
                 ]
               }
             }
@@ -608,14 +608,14 @@
       "description": "Perfil, onboarding, privacidad, notificaciones, contraseña/correo y acciones del admin.",
       "item": [
         {
-          "name": "PRUEBA: Mi perfil",
+          "name": "NUEVO: Mi perfil",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Mi perfil → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Mi perfil → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('trae vehículos, builds, posts y grupos', () => pm.expect(['vehicles','builds','posts','groups'].every(k => k in json)).to.be.true);"
                 ]
@@ -640,13 +640,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -654,14 +654,14 @@
           }
         },
         {
-          "name": "PRUEBA: Onboarding: sí tengo vehículo",
+          "name": "NUEVO: Onboarding: sí tengo vehículo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Onboarding: sí tengo vehículo → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Onboarding: sí tengo vehículo → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -685,13 +685,13 @@
                 "onboarding"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -708,14 +708,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar mi perfil",
+          "name": "NUEVO: Editar mi perfil",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar mi perfil → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Editar mi perfil → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('bio actualizada', () => pm.expect(json.bio === 'Probando la API').to.be.true);"
                 ]
@@ -740,13 +740,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -763,14 +763,14 @@
           }
         },
         {
-          "name": "PRUEBA: Username ya usado",
+          "name": "NUEVO: Username ya usado",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Username ya usado → 409', () => pm.response.to.have.status(409));"
+                  "pm.test('NUEVO: Username ya usado → 409', () => pm.response.to.have.status(409));"
                 ]
               }
             }
@@ -793,13 +793,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -816,14 +816,14 @@
           }
         },
         {
-          "name": "PRUEBA: Privacidad: mostrar correo",
+          "name": "NUEVO: Privacidad: mostrar correo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Privacidad: mostrar correo → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Privacidad: mostrar correo → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('show_email true', () => pm.expect(json.show_email === true).to.be.true);"
                 ]
@@ -849,13 +849,13 @@
                 "privacy"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -872,14 +872,14 @@
           }
         },
         {
-          "name": "PRUEBA: Preferencias de notificaciones",
+          "name": "NUEVO: Preferencias de notificaciones",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Preferencias de notificaciones → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Preferencias de notificaciones → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -903,13 +903,13 @@
                 "notification-settings"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -926,14 +926,14 @@
           }
         },
         {
-          "name": "PRUEBA: Cambiar contraseña con la actual incorrecta",
+          "name": "NUEVO: Cambiar contraseña con la actual incorrecta",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Cambiar contraseña con la actual incorrecta → 401', () => pm.response.to.have.status(401));"
+                  "pm.test('NUEVO: Cambiar contraseña con la actual incorrecta → 401', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -957,13 +957,13 @@
                 "password"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -980,14 +980,14 @@
           }
         },
         {
-          "name": "PRUEBA: Cambiar contraseña con confirmación distinta",
+          "name": "NUEVO: Cambiar contraseña con confirmación distinta",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Cambiar contraseña con confirmación distinta → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Cambiar contraseña con confirmación distinta → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -1011,13 +1011,13 @@
                 "password"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -1034,14 +1034,14 @@
           }
         },
         {
-          "name": "PRUEBA: Cambiar correo con formato inválido",
+          "name": "NUEVO: Cambiar correo con formato inválido",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Cambiar correo con formato inválido → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Cambiar correo con formato inválido → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -1065,13 +1065,13 @@
                 "email"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -1127,14 +1127,14 @@
           }
         },
         {
-          "name": "JUANES: Usuario normal intenta ver el listado",
+          "name": "USER: Usuario normal intenta ver el listado",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Usuario normal intenta ver el listado → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Usuario normal intenta ver el listado → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -1156,13 +1156,13 @@
                 "users"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -1224,7 +1224,7 @@
                 "exec": [
                   "pm.test('ADMIN: buscar usuarios → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
-                  "pm.test('encuentra a juanes', () => pm.expect(json.some(u => u.username === 'juanes_z')).to.be.true);"
+                  "pm.test('encuentra a juanes_z', () => pm.expect(json.some(u => u.username === 'juanes_z')).to.be.true);"
                 ]
               }
             }
@@ -1313,14 +1313,14 @@
           }
         },
         {
-          "name": "ADMIN: suspender al usuario de prueba",
+          "name": "ADMIN: suspender al usuario NUEVO",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('ADMIN: suspender al usuario de prueba → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('ADMIN: suspender al usuario NUEVO → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -1358,14 +1358,14 @@
           }
         },
         {
-          "name": "PRUEBA: Usuario suspendido no puede usar su token",
+          "name": "NUEVO: Usuario suspendido no puede usar su token",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Usuario suspendido no puede usar su token → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('NUEVO: Usuario suspendido no puede usar su token → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -1388,13 +1388,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -1660,14 +1660,14 @@
       "description": "CRUD de roles, permisos y permisos por rol (permiso manage_roles).",
       "item": [
         {
-          "name": "JUANES: Usuario normal no ve roles",
+          "name": "USER: Usuario normal no ve roles",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Usuario normal no ve roles → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Usuario normal no ve roles → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -1689,13 +1689,13 @@
                 "roles"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -2058,14 +2058,14 @@
       "description": "Leer es público; crear/editar/borrar solo el dueño.",
       "item": [
         {
-          "name": "PRUEBA: Agregar vehículo",
+          "name": "NUEVO: Agregar vehículo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar vehículo → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar vehículo → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "pm.test('el dueño sale del token', () => pm.expect(String(json.user_id) === String(pm.collectionVariables.get('idPrueba'))).to.be.true);",
                   "if (pm.response.code < 300) pm.collectionVariables.set('carId', json.id);"
@@ -2090,13 +2090,13 @@
                 "car"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2113,14 +2113,14 @@
           }
         },
         {
-          "name": "PRUEBA: Moto con tracción (no aplica)",
+          "name": "NUEVO: Moto con tracción (no aplica)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Moto con tracción (no aplica) → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Moto con tracción (no aplica) → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -2142,13 +2142,13 @@
                 "car"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2165,14 +2165,14 @@
           }
         },
         {
-          "name": "PRUEBA: Segundo vehículo (moto)",
+          "name": "NUEVO: Segundo vehículo (moto)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Segundo vehículo (moto) → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Segundo vehículo (moto) → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('car2Id', json.id);"
                 ]
@@ -2196,13 +2196,13 @@
                 "car"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2219,14 +2219,14 @@
           }
         },
         {
-          "name": "PRUEBA: Marcar la moto como principal",
+          "name": "NUEVO: Marcar la moto como principal",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Marcar la moto como principal → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Marcar la moto como principal → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('es principal', () => pm.expect(json.is_principal === true).to.be.true);"
                 ]
@@ -2252,13 +2252,13 @@
                 "principal"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2385,14 +2385,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar mi vehículo",
+          "name": "NUEVO: Editar mi vehículo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar mi vehículo → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Editar mi vehículo → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('color', () => pm.expect(json.color === 'Azul').to.be.true);"
                 ]
@@ -2417,13 +2417,13 @@
                 "{{carId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2440,14 +2440,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar vehículo ajeno",
+          "name": "NUEVO: Editar vehículo ajeno",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar vehículo ajeno → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('NUEVO: Editar vehículo ajeno → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -2470,13 +2470,13 @@
                 "1"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2493,14 +2493,14 @@
           }
         },
         {
-          "name": "PRUEBA: Agregar foto a la galería",
+          "name": "NUEVO: Agregar foto a la galería",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar foto a la galería → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar foto a la galería → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('carPhotoId', json.id);"
                 ]
@@ -2524,13 +2524,13 @@
                 "car-photos"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2587,14 +2587,14 @@
           }
         },
         {
-          "name": "PRUEBA: Foto en vehículo ajeno",
+          "name": "NUEVO: Foto en vehículo ajeno",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Foto en vehículo ajeno → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('NUEVO: Foto en vehículo ajeno → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -2616,13 +2616,13 @@
                 "car-photos"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2894,14 +2894,14 @@
           }
         },
         {
-          "name": "PRUEBA: Guardar en favoritos",
+          "name": "NUEVO: Guardar en favoritos",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Guardar en favoritos → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Guardar en favoritos → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('savedCarId', json.id);"
                 ]
@@ -2925,13 +2925,13 @@
                 "saved-cars"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -2948,14 +2948,14 @@
           }
         },
         {
-          "name": "PRUEBA: Guardar dos veces",
+          "name": "NUEVO: Guardar dos veces",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Guardar dos veces → 409', () => pm.response.to.have.status(409));"
+                  "pm.test('NUEVO: Guardar dos veces → 409', () => pm.response.to.have.status(409));"
                 ]
               }
             }
@@ -2977,13 +2977,13 @@
                 "saved-cars"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3000,14 +3000,14 @@
           }
         },
         {
-          "name": "PRUEBA: Agregar al Dream Garage",
+          "name": "NUEVO: Agregar al Dream Garage",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar al Dream Garage → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar al Dream Garage → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('dreamId', json.id);"
                 ]
@@ -3031,13 +3031,13 @@
                 "saved-cars"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3054,14 +3054,14 @@
           }
         },
         {
-          "name": "PRUEBA: Seguir un vehículo",
+          "name": "NUEVO: Seguir un vehículo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Seguir un vehículo → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Seguir un vehículo → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('followCarId', json.id);"
                 ]
@@ -3085,13 +3085,13 @@
                 "saved-cars"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3108,14 +3108,14 @@
           }
         },
         {
-          "name": "PRUEBA: Mi Dream Garage",
+          "name": "NUEVO: Mi Dream Garage",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Mi Dream Garage → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Mi Dream Garage → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('1 vehículo', () => pm.expect(json.length === 1).to.be.true);"
                 ]
@@ -3146,13 +3146,13 @@
                 }
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3206,14 +3206,14 @@
           }
         },
         {
-          "name": "PRUEBA: Quitar del Dream Garage",
+          "name": "NUEVO: Quitar del Dream Garage",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Quitar del Dream Garage → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Quitar del Dream Garage → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -3236,13 +3236,13 @@
                 "{{dreamId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3250,14 +3250,14 @@
           }
         },
         {
-          "name": "JUANES: Otro usuario no borra mis guardados",
+          "name": "USER: Otro usuario no borra mis guardados",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Otro usuario no borra mis guardados → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Otro usuario no borra mis guardados → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -3280,13 +3280,13 @@
                 "{{savedCarId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -3339,14 +3339,14 @@
           }
         },
         {
-          "name": "PRUEBA: Agregar modificación instalada",
+          "name": "NUEVO: Agregar modificación instalada",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar modificación instalada → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar modificación instalada → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('modId', json.id);"
                 ]
@@ -3370,13 +3370,13 @@
                 "modifications"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3393,14 +3393,14 @@
           }
         },
         {
-          "name": "PRUEBA: Agregar modificación planeada",
+          "name": "NUEVO: Agregar modificación planeada",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar modificación planeada → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar modificación planeada → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('modPlannedId', json.id);"
                 ]
@@ -3424,13 +3424,13 @@
                 "modifications"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3447,14 +3447,14 @@
           }
         },
         {
-          "name": "PRUEBA: Agregar desde un producto del Shop",
+          "name": "NUEVO: Agregar desde un producto del Shop",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar desde un producto del Shop → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar desde un producto del Shop → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "pm.test('queda planned', () => pm.expect(json.status === 'planned').to.be.true);",
                   "if (pm.response.code < 300) pm.collectionVariables.set('modProductId', json.id);"
@@ -3480,13 +3480,13 @@
                 "from-product"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3503,14 +3503,14 @@
           }
         },
         {
-          "name": "PRUEBA: Modificación en vehículo ajeno",
+          "name": "NUEVO: Modificación en vehículo ajeno",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Modificación en vehículo ajeno → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('NUEVO: Modificación en vehículo ajeno → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -3532,13 +3532,13 @@
                 "modifications"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3555,14 +3555,14 @@
           }
         },
         {
-          "name": "PRUEBA: Foto antes/después",
+          "name": "NUEVO: Foto antes/después",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Foto antes/después → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Foto antes/después → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('modPhotoId', json.id);"
                 ]
@@ -3586,13 +3586,13 @@
                 "modification-photos"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3732,14 +3732,14 @@
           }
         },
         {
-          "name": "PRUEBA: Pasar de Planned a Installed",
+          "name": "NUEVO: Pasar de Planned a Installed",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Pasar de Planned a Installed → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Pasar de Planned a Installed → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('installed', () => pm.expect(json.status === 'installed').to.be.true);"
                 ]
@@ -3765,13 +3765,13 @@
                 "install"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3779,14 +3779,14 @@
           }
         },
         {
-          "name": "PRUEBA: Instalar dos veces",
+          "name": "NUEVO: Instalar dos veces",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Instalar dos veces → 409', () => pm.response.to.have.status(409));"
+                  "pm.test('NUEVO: Instalar dos veces → 409', () => pm.response.to.have.status(409));"
                 ]
               }
             }
@@ -3810,13 +3810,13 @@
                 "install"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3824,14 +3824,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar modificación",
+          "name": "NUEVO: Editar modificación",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar modificación → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Editar modificación → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -3854,13 +3854,13 @@
                 "{{modId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3877,14 +3877,14 @@
           }
         },
         {
-          "name": "JUANES: Otro usuario no edita",
+          "name": "USER: Otro usuario no edita",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Otro usuario no edita → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Otro usuario no edita → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -3907,13 +3907,13 @@
                 "{{modId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -3930,14 +3930,14 @@
           }
         },
         {
-          "name": "PRUEBA: Eliminar modificación",
+          "name": "NUEVO: Eliminar modificación",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Eliminar modificación → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Eliminar modificación → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -3960,13 +3960,13 @@
                 "{{modProductId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -3980,14 +3980,14 @@
       "description": "Preguntas sobre un vehículo; la respuesta del dueño sale con la etiqueta OWNER y el dueño recibe notificación.",
       "item": [
         {
-          "name": "PRUEBA: Preguntar sobre un vehículo de juanes",
+          "name": "NUEVO: Preguntar sobre un vehículo del USER (carro 1)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Preguntar sobre un vehículo de juanes → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Preguntar sobre un vehículo del USER (carro 1) → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('questionId', json.id);"
                 ]
@@ -4011,13 +4011,13 @@
                 "question"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4079,14 +4079,14 @@
           }
         },
         {
-          "name": "PRUEBA: Pregunta vinculada a una modificación de otro vehículo",
+          "name": "NUEVO: Pregunta vinculada a una modificación de otro vehículo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Pregunta vinculada a una modificación de otro vehículo → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Pregunta vinculada a una modificación de otro vehículo → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -4108,13 +4108,13 @@
                 "question"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4171,14 +4171,14 @@
           }
         },
         {
-          "name": "JUANES: Responde el dueño (OWNER)",
+          "name": "USER: Responde el dueño (OWNER)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Responde el dueño (OWNER) → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('USER: Responde el dueño (OWNER) → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "pm.test('etiqueta OWNER', () => pm.expect(json.label === 'OWNER').to.be.true);"
                 ]
@@ -4202,13 +4202,13 @@
                 "answers"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -4225,14 +4225,14 @@
           }
         },
         {
-          "name": "VALEN: Responde otro usuario (sin etiqueta)",
+          "name": "OTRO USER: Responde otro usuario (sin etiqueta)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('VALEN: Responde otro usuario (sin etiqueta) → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('OTRO USER: Responde otro usuario (sin etiqueta) → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "pm.test('sin etiqueta', () => pm.expect(json.label === null).to.be.true);",
                   "if (pm.response.code < 300) pm.collectionVariables.set('answerId', json.id);"
@@ -4257,13 +4257,13 @@
                 "answers"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenValen}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login VALEN\" (carpeta 00) - valen_moto, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenOtroUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login OTRO USER\" (carpeta 00) - valen_moto, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenValen}}",
+                  "value": "{{tokenOtroUser}}",
                   "type": "string"
                 }
               ]
@@ -4280,14 +4280,14 @@
           }
         },
         {
-          "name": "JUANES: El dueño recibió la notificación",
+          "name": "USER: El dueño recibió la notificación",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: El dueño recibió la notificación → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('USER: El dueño recibió la notificación → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('hay notificación de la pregunta', () => pm.expect(json.some(n => n.type === 'question' && String(n.reference_id) === String(pm.collectionVariables.get('questionId')))).to.be.true);"
                 ]
@@ -4311,13 +4311,13 @@
                 "notifications"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -4325,14 +4325,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar mi pregunta",
+          "name": "NUEVO: Editar mi pregunta",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar mi pregunta → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Editar mi pregunta → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -4355,13 +4355,13 @@
                 "{{questionId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4378,14 +4378,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar respuesta ajena",
+          "name": "NUEVO: Editar respuesta ajena",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar respuesta ajena → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('NUEVO: Editar respuesta ajena → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -4408,13 +4408,13 @@
                 "{{answerId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4431,14 +4431,14 @@
           }
         },
         {
-          "name": "VALEN: Eliminar mi respuesta",
+          "name": "OTRO USER: Eliminar mi respuesta",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('VALEN: Eliminar mi respuesta → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('OTRO USER: Eliminar mi respuesta → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -4461,13 +4461,13 @@
                 "{{answerId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenValen}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login VALEN\" (carpeta 00) - valen_moto, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenOtroUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login OTRO USER\" (carpeta 00) - valen_moto, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenValen}}",
+                  "value": "{{tokenOtroUser}}",
                   "type": "string"
                 }
               ]
@@ -4481,14 +4481,14 @@
       "description": "Leer es público; interactuar requiere cuenta. El autor sale del token.",
       "item": [
         {
-          "name": "PRUEBA: Crear publicación asociada a mi vehículo",
+          "name": "NUEVO: Crear publicación asociada a mi vehículo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Crear publicación asociada a mi vehículo → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Crear publicación asociada a mi vehículo → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('postId', json.id);"
                 ]
@@ -4512,13 +4512,13 @@
                 "post"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4535,14 +4535,14 @@
           }
         },
         {
-          "name": "PRUEBA: Publicar con vehículo ajeno",
+          "name": "NUEVO: Publicar con vehículo ajeno",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Publicar con vehículo ajeno → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('NUEVO: Publicar con vehículo ajeno → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -4564,13 +4564,13 @@
                 "post"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4587,14 +4587,14 @@
           }
         },
         {
-          "name": "PRUEBA: Mandar user_id en el body (no permitido)",
+          "name": "NUEVO: Mandar user_id en el body (no permitido)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Mandar user_id en el body (no permitido) → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Mandar user_id en el body (no permitido) → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -4616,13 +4616,13 @@
                 "post"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4639,14 +4639,14 @@
           }
         },
         {
-          "name": "PRUEBA: Agregar video a la publicación",
+          "name": "NUEVO: Agregar video a la publicación",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar video a la publicación → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar video a la publicación → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('mediaId', json.id);"
                 ]
@@ -4670,13 +4670,13 @@
                 "post-media"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4809,14 +4809,14 @@
           }
         },
         {
-          "name": "JUANES: Dar like (toggle)",
+          "name": "USER: Dar like (toggle)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Dar like (toggle) → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('USER: Dar like (toggle) → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "pm.test('liked', () => pm.expect(json.liked === true).to.be.true);"
                 ]
@@ -4841,13 +4841,13 @@
                 "toggle"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -4904,14 +4904,14 @@
           }
         },
         {
-          "name": "JUANES: Quitar like",
+          "name": "USER: Quitar like",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Quitar like → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('USER: Quitar like → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('sin like', () => pm.expect(json.liked === false).to.be.true);"
                 ]
@@ -4936,13 +4936,13 @@
                 "{{postId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -4950,14 +4950,14 @@
           }
         },
         {
-          "name": "JUANES: Comentar",
+          "name": "USER: Comentar",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Comentar → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('USER: Comentar → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('commentId', json.id);"
                 ]
@@ -4981,13 +4981,13 @@
                 "comments"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5004,14 +5004,14 @@
           }
         },
         {
-          "name": "PRUEBA: Responder el comentario",
+          "name": "NUEVO: Responder el comentario",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Responder el comentario → 201', () => pm.response.to.have.status(201));"
+                  "pm.test('NUEVO: Responder el comentario → 201', () => pm.response.to.have.status(201));"
                 ]
               }
             }
@@ -5033,13 +5033,13 @@
                 "comments"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -5096,14 +5096,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar comentario ajeno",
+          "name": "NUEVO: Editar comentario ajeno",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar comentario ajeno → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('NUEVO: Editar comentario ajeno → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -5126,13 +5126,13 @@
                 "{{commentId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -5149,14 +5149,14 @@
           }
         },
         {
-          "name": "JUANES: Guardar publicación",
+          "name": "USER: Guardar publicación",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Guardar publicación → 201', () => pm.response.to.have.status(201));"
+                  "pm.test('USER: Guardar publicación → 201', () => pm.response.to.have.status(201));"
                 ]
               }
             }
@@ -5178,13 +5178,13 @@
                 "saved-post"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5201,14 +5201,14 @@
           }
         },
         {
-          "name": "JUANES: Mis guardados",
+          "name": "USER: Mis guardados",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Mis guardados → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('USER: Mis guardados → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('incluye el post', () => pm.expect(json.some(s => String(s.post.id) === String(pm.collectionVariables.get('postId')))).to.be.true);"
                 ]
@@ -5233,13 +5233,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5247,14 +5247,14 @@
           }
         },
         {
-          "name": "JUANES: Quitar de guardados",
+          "name": "USER: Quitar de guardados",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Quitar de guardados → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('USER: Quitar de guardados → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -5277,13 +5277,13 @@
                 "{{postId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5291,14 +5291,14 @@
           }
         },
         {
-          "name": "VALEN: Borrar publicación ajena",
+          "name": "OTRO USER: Borrar publicación ajena",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('VALEN: Borrar publicación ajena → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('OTRO USER: Borrar publicación ajena → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -5321,13 +5321,13 @@
                 "{{postId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenValen}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login VALEN\" (carpeta 00) - valen_moto, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenOtroUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login OTRO USER\" (carpeta 00) - valen_moto, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenValen}}",
+                  "value": "{{tokenOtroUser}}",
                   "type": "string"
                 }
               ]
@@ -5335,14 +5335,14 @@
           }
         },
         {
-          "name": "PRUEBA: Editar mi publicación",
+          "name": "NUEVO: Editar mi publicación",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Editar mi publicación → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Editar mi publicación → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -5365,13 +5365,13 @@
                 "{{postId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -5394,14 +5394,14 @@
       "description": "Explorar grupos es público; solo los miembros publican y comentan.",
       "item": [
         {
-          "name": "PRUEBA: Crear grupo (el creador queda como miembro)",
+          "name": "NUEVO: Crear grupo (el creador queda como miembro)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Crear grupo (el creador queda como miembro) → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Crear grupo (el creador queda como miembro) → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('groupId', json.id);"
                 ]
@@ -5425,13 +5425,13 @@
                 "group"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -5530,14 +5530,14 @@
           }
         },
         {
-          "name": "JUANES: Unirse al grupo",
+          "name": "USER: Unirse al grupo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Unirse al grupo → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('USER: Unirse al grupo → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('memberId', json.id);"
                 ]
@@ -5561,13 +5561,13 @@
                 "group-members"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5584,14 +5584,14 @@
           }
         },
         {
-          "name": "JUANES: Unirse dos veces",
+          "name": "USER: Unirse dos veces",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Unirse dos veces → 409', () => pm.response.to.have.status(409));"
+                  "pm.test('USER: Unirse dos veces → 409', () => pm.response.to.have.status(409));"
                 ]
               }
             }
@@ -5613,13 +5613,13 @@
                 "group-members"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5636,14 +5636,14 @@
           }
         },
         {
-          "name": "JUANES: Miembro publica en el grupo",
+          "name": "USER: Miembro publica en el grupo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Miembro publica en el grupo → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('USER: Miembro publica en el grupo → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('groupPostId', json.id);"
                 ]
@@ -5667,13 +5667,13 @@
                 "post"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5690,14 +5690,14 @@
           }
         },
         {
-          "name": "VALEN: No miembro no publica",
+          "name": "OTRO USER: No miembro no publica",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('VALEN: No miembro no publica → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('OTRO USER: No miembro no publica → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -5719,13 +5719,13 @@
                 "post"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenValen}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login VALEN\" (carpeta 00) - valen_moto, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenOtroUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login OTRO USER\" (carpeta 00) - valen_moto, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenValen}}",
+                  "value": "{{tokenOtroUser}}",
                   "type": "string"
                 }
               ]
@@ -5742,14 +5742,14 @@
           }
         },
         {
-          "name": "VALEN: No miembro no comenta",
+          "name": "OTRO USER: No miembro no comenta",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('VALEN: No miembro no comenta → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('OTRO USER: No miembro no comenta → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -5771,13 +5771,13 @@
                 "comments"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenValen}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login VALEN\" (carpeta 00) - valen_moto, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenOtroUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login OTRO USER\" (carpeta 00) - valen_moto, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenValen}}",
+                  "value": "{{tokenOtroUser}}",
                   "type": "string"
                 }
               ]
@@ -5834,14 +5834,14 @@
           }
         },
         {
-          "name": "JUANES: Salir del grupo",
+          "name": "USER: Salir del grupo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Salir del grupo → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('USER: Salir del grupo → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -5864,13 +5864,13 @@
                 "{{memberId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5878,14 +5878,14 @@
           }
         },
         {
-          "name": "JUANES: Editar grupo ajeno",
+          "name": "USER: Editar grupo ajeno",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Editar grupo ajeno → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Editar grupo ajeno → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -5908,13 +5908,13 @@
                 "{{groupId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -5931,14 +5931,14 @@
           }
         },
         {
-          "name": "PRUEBA: Seguir a juanes",
+          "name": "NUEVO: Seguir al USER",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Seguir a juanes → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Seguir al USER → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('followId', json.id);"
                 ]
@@ -5962,13 +5962,13 @@
                 "followers"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -5985,14 +5985,14 @@
           }
         },
         {
-          "name": "PRUEBA: Seguirse a sí mismo",
+          "name": "NUEVO: Seguirse a sí mismo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Seguirse a sí mismo → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Seguirse a sí mismo → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -6014,13 +6014,13 @@
                 "followers"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6037,14 +6037,14 @@
           }
         },
         {
-          "name": "SIN TOKEN: Seguidores de juanes",
+          "name": "SIN TOKEN: Seguidores del USER",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('SIN TOKEN: Seguidores de juanes → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('SIN TOKEN: Seguidores del USER → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('tiene seguidores', () => pm.expect(json.length >= 1).to.be.true);"
                 ]
@@ -6081,14 +6081,14 @@
           }
         },
         {
-          "name": "JUANES: Mis notificaciones (juanes)",
+          "name": "USER: Mis notificaciones",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Mis notificaciones (juanes) → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('USER: Mis notificaciones → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('notificationId', json[0].id);"
                 ]
@@ -6112,13 +6112,13 @@
                 "notifications"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -6126,14 +6126,14 @@
           }
         },
         {
-          "name": "JUANES: Marcar como leída",
+          "name": "USER: Marcar como leída",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Marcar como leída → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('USER: Marcar como leída → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('leída', () => pm.expect(json.is_read === true).to.be.true);"
                 ]
@@ -6158,13 +6158,13 @@
                 "{{notificationId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -6181,14 +6181,14 @@
           }
         },
         {
-          "name": "VALEN: Ver notificación ajena",
+          "name": "OTRO USER: Ver notificación ajena",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('VALEN: Ver notificación ajena → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('OTRO USER: Ver notificación ajena → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -6211,13 +6211,13 @@
                 "{{notificationId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenValen}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login VALEN\" (carpeta 00) - valen_moto, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenOtroUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login OTRO USER\" (carpeta 00) - valen_moto, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenValen}}",
+                  "value": "{{tokenOtroUser}}",
                   "type": "string"
                 }
               ]
@@ -6225,14 +6225,14 @@
           }
         },
         {
-          "name": "PRUEBA: Dejar de seguir",
+          "name": "NUEVO: Dejar de seguir",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Dejar de seguir → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Dejar de seguir → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -6255,13 +6255,13 @@
                 "{{followId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6524,14 +6524,14 @@
           }
         },
         {
-          "name": "PRUEBA: Agregar al carrito",
+          "name": "NUEVO: Agregar al carrito",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Agregar al carrito → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Agregar al carrito → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('cartItemId', json.id);"
                 ]
@@ -6555,13 +6555,13 @@
                 "cart"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6578,14 +6578,14 @@
           }
         },
         {
-          "name": "PRUEBA: Cantidad inválida",
+          "name": "NUEVO: Cantidad inválida",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Cantidad inválida → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Cantidad inválida → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -6607,13 +6607,13 @@
                 "cart"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6630,14 +6630,14 @@
           }
         },
         {
-          "name": "PRUEBA: Mi carrito con total",
+          "name": "NUEVO: Mi carrito con total",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Mi carrito con total → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Mi carrito con total → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('total > 0', () => pm.expect(json.total > 0).to.be.true);"
                 ]
@@ -6662,13 +6662,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6676,14 +6676,14 @@
           }
         },
         {
-          "name": "PRUEBA: Cambiar cantidad",
+          "name": "NUEVO: Cambiar cantidad",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Cambiar cantidad → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Cambiar cantidad → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -6706,13 +6706,13 @@
                 "{{cartItemId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6729,14 +6729,14 @@
           }
         },
         {
-          "name": "JUANES: Otro usuario no toca mi carrito",
+          "name": "USER: Otro usuario no toca mi carrito",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Otro usuario no toca mi carrito → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Otro usuario no toca mi carrito → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -6759,13 +6759,13 @@
                 "{{cartItemId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -6782,14 +6782,14 @@
           }
         },
         {
-          "name": "PRUEBA: Resumen antes de comprar",
+          "name": "NUEVO: Resumen antes de comprar",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Resumen antes de comprar → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Resumen antes de comprar → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -6812,13 +6812,13 @@
                 "checkout-preview"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6826,14 +6826,14 @@
           }
         },
         {
-          "name": "PRUEBA: Comprar el carrito",
+          "name": "NUEVO: Comprar el carrito",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Comprar el carrito → 201', () => pm.response.to.have.status(201));",
+                  "pm.test('NUEVO: Comprar el carrito → 201', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
                   "if (pm.response.code < 300) pm.collectionVariables.set('orderId', json.id);"
                 ]
@@ -6857,13 +6857,13 @@
                 "orders"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6880,14 +6880,14 @@
           }
         },
         {
-          "name": "PRUEBA: El carrito queda vacío",
+          "name": "NUEVO: El carrito queda vacío",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: El carrito queda vacío → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: El carrito queda vacío → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('vacío', () => pm.expect(json.items.length === 0).to.be.true);"
                 ]
@@ -6912,13 +6912,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6926,14 +6926,14 @@
           }
         },
         {
-          "name": "PRUEBA: Comprar con el carrito vacío",
+          "name": "NUEVO: Comprar con el carrito vacío",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Comprar con el carrito vacío → 400', () => pm.response.to.have.status(400));"
+                  "pm.test('NUEVO: Comprar con el carrito vacío → 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -6955,13 +6955,13 @@
                 "orders"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6978,14 +6978,14 @@
           }
         },
         {
-          "name": "PRUEBA: Mis pedidos",
+          "name": "NUEVO: Mis pedidos",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Mis pedidos → 200', () => pm.response.to.have.status(200));",
+                  "pm.test('NUEVO: Mis pedidos → 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('1 pedido', () => pm.expect(json.length === 1).to.be.true);"
                 ]
@@ -7010,13 +7010,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -7024,14 +7024,14 @@
           }
         },
         {
-          "name": "JUANES: Otro usuario no ve mi pedido",
+          "name": "USER: Otro usuario no ve mi pedido",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Otro usuario no ve mi pedido → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Otro usuario no ve mi pedido → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -7054,13 +7054,13 @@
                 "{{orderId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -7068,14 +7068,14 @@
           }
         },
         {
-          "name": "JUANES: Usuario normal no crea productos",
+          "name": "USER: Usuario normal no crea productos",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Usuario normal no crea productos → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Usuario normal no crea productos → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -7097,13 +7097,13 @@
                 "product"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -7413,14 +7413,14 @@
           }
         },
         {
-          "name": "JUANES: Usuario normal en ruta de admin",
+          "name": "USER: Usuario normal en ruta de admin",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Usuario normal en ruta de admin → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Usuario normal en ruta de admin → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -7443,13 +7443,13 @@
                 "1"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -7457,14 +7457,14 @@
           }
         },
         {
-          "name": "JUANES: Usuario normal administra el catálogo",
+          "name": "USER: Usuario normal administra el catálogo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Usuario normal administra el catálogo → 403', () => pm.response.to.have.status(403));"
+                  "pm.test('USER: Usuario normal administra el catálogo → 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -7486,13 +7486,13 @@
                 "modification-catalog"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -7602,17 +7602,17 @@
     },
     {
       "name": "99 - Limpieza",
-      "description": "Borra lo creado en la corrida: el admin elimina al usuario de prueba con TODO su contenido (vehículos, build, posts, grupo, pedidos…).",
+      "description": "Borra lo creado en la corrida: el admin elimina al usuario NUEVO con TODO su contenido (vehículos, build, posts, grupo, pedidos…).",
       "item": [
         {
-          "name": "JUANES: Borrar el post de juanes en el grupo",
+          "name": "USER: Borrar mi post en el grupo",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('JUANES: Borrar el post de juanes en el grupo → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('USER: Borrar mi post en el grupo → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -7635,13 +7635,13 @@
                 "{{groupPostId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenJuanes}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login JUANES\" (carpeta 00) - juanes_z, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenJuanes}}",
+                  "value": "{{tokenUser}}",
                   "type": "string"
                 }
               ]
@@ -7649,14 +7649,14 @@
           }
         },
         {
-          "name": "PRUEBA: Quitar el favorito y el seguimiento",
+          "name": "NUEVO: Quitar el favorito y el seguimiento",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Quitar el favorito y el seguimiento → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Quitar el favorito y el seguimiento → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -7679,13 +7679,13 @@
                 "{{followCarId}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -7693,14 +7693,14 @@
           }
         },
         {
-          "name": "PRUEBA: Eliminar mi vehículo (con fotos y build)",
+          "name": "NUEVO: Eliminar mi vehículo (con fotos y build)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Eliminar mi vehículo (con fotos y build) → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Eliminar mi vehículo (con fotos y build) → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -7723,13 +7723,13 @@
                 "{{car2Id}}"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -7737,14 +7737,14 @@
           }
         },
         {
-          "name": "PRUEBA: Cerrar sesión (invalida el token)",
+          "name": "NUEVO: Cerrar sesión (invalida el token)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: Cerrar sesión (invalida el token) → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('NUEVO: Cerrar sesión (invalida el token) → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -7767,13 +7767,13 @@
                 "logout"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -7781,14 +7781,14 @@
           }
         },
         {
-          "name": "PRUEBA: El token ya no sirve",
+          "name": "NUEVO: El token ya no sirve",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('PRUEBA: El token ya no sirve → 401', () => pm.response.to.have.status(401));"
+                  "pm.test('NUEVO: El token ya no sirve → 401', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -7811,13 +7811,13 @@
                 "me"
               ]
             },
-            "description": "Authorization → Type: Bearer Token → Token: {{tokenPrueba}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario de prueba\" y \"SIN TOKEN: Login PRUEBA\" (carpeta 00) - usuario nuevo, rol user)",
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenPrueba}}",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -7825,14 +7825,14 @@
           }
         },
         {
-          "name": "ADMIN: eliminar permanentemente al usuario de prueba",
+          "name": "ADMIN: eliminar permanentemente al usuario NUEVO",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('ADMIN: eliminar permanentemente al usuario de prueba → 200', () => pm.response.to.have.status(200));"
+                  "pm.test('ADMIN: eliminar permanentemente al usuario NUEVO → 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -7926,15 +7926,15 @@
       "value": ""
     },
     {
-      "key": "tokenJuanes",
+      "key": "tokenUser",
       "value": ""
     },
     {
-      "key": "tokenValen",
+      "key": "tokenOtroUser",
       "value": ""
     },
     {
-      "key": "tokenPrueba",
+      "key": "tokenNuevo",
       "value": ""
     },
     {

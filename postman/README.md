@@ -27,19 +27,22 @@ Clic derecho en la colección → **Run collection** → **Run**.
 Se corre en orden (carpetas 00 → 99) y debe salir todo en verde.
 
 No hay que copiar tokens ni ids: cada petición guarda lo que crea y las siguientes lo usan.
-Cada corrida crea un usuario `qa_<número>` y la carpeta **99 - Limpieza** lo borra al final.
+Cada corrida registra un usuario **NUEVO** (`qa_<número>`) y la carpeta **99 - Limpieza** lo borra al final.
 
 ## 4. Quién hace cada petición
 
-El nombre de cada petición empieza con quién la hace. El token ya viene puesto en la pestaña **Authorization**:
+El nombre de cada petición empieza con **quién la hace** (por rol). El token ya viene puesto en la pestaña **Authorization**:
 
-| Prefijo | Authorization | Usuario |
+| Prefijo | Authorization | Quién es |
 |---|---|---|
-| `ADMIN:` | Bearer Token `{{tokenAdmin}}` | admin@speek.com (admin) |
-| `JUANES:` | Bearer Token `{{tokenJuanes}}` | juanes_z (user, dueño de los carros 1 y 2) |
-| `VALEN:` | Bearer Token `{{tokenValen}}` | valen_moto (user, dueña del carro 3) |
-| `PRUEBA:` | Bearer Token `{{tokenPrueba}}` | el usuario nuevo de cada corrida |
-| `SIN TOKEN:` | No Auth | visitante |
+| `ADMIN:` | Bearer Token `{{tokenAdmin}}` | admin@speek.com (rol admin) |
+| `USER:` | Bearer Token `{{tokenUser}}` | juanes_z (rol user, dueño de los carros 1 y 2) |
+| `OTRO USER:` | Bearer Token `{{tokenOtroUser}}` | valen_moto (rol user): la "otra persona", para probar que no se puede tocar lo ajeno |
+| `NUEVO:` | Bearer Token `{{tokenNuevo}}` | usuario que se registra al empezar cada corrida y se borra al final |
+| `SIN TOKEN:` | No Auth | visitante (sin sesión) |
+
+**¿Por qué NUEVO?** Para probar registro, cambiar contraseña o correo, comprar, cerrar sesión, etc. sin dañar a los usuarios del seed.
+**¿Por qué USER y OTRO USER?** Hacen falta dos usuarios normales distintos para probar los 403 (ej. `OTRO USER: Editar vehículo ajeno`).
 
 Contraseña de los usuarios del seed: `Password123!`
 
