@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "e729d821-dd8f-5fca-9497-2e9cbc3815a1",
     "name": "Speek Backend - Supercoderosos",
-    "description": "Pruebas del backend real (NestJS + JWT + permisos).\n\nCómo usarla:\n1. Levantar la BD (docker compose up -d), cargar db/scripts/inserts.sql y correr el backend (npm run start:dev).\n2. Importar este archivo en Postman.\n3. Correr la colección completa con el Collection Runner (en orden): cada carpeta usa ids que guarda la anterior.\n\nQUIÉN HACE CADA PETICIÓN (el prefijo del nombre):\n  ADMIN:     Authorization → Bearer Token → {{tokenAdmin}}     (admin@speek.com, rol admin)\n  USER:      Authorization → Bearer Token → {{tokenUser}}      (juanes_z, rol user, dueño de los carros 1 y 2)\n  OTRO USER: Authorization → Bearer Token → {{tokenOtroUser}}  (valen_moto, rol user: la \"otra persona\" para probar lo ajeno)\n  NUEVO:     Authorization → Bearer Token → {{tokenNuevo}}     (usuario que se registra en cada corrida y se borra al final)\n  SIN TOKEN: Authorization → No Auth\nNo hay que copiar tokens a mano: ya están puestos en cada petición y se llenan solos al correr los logins de la carpeta 00.\nSi corres una petición suelta, corre antes el login de ese usuario.\n\nUsuarios del seed (contraseña Password123!): admin@speek.com (admin), juanes_z y valen_moto (user).\nCada corrida registra un usuario NUEVO (qa_<timestamp>) y la carpeta 99 lo elimina con todo su contenido.",
+    "description": "Pruebas del backend real (NestJS + JWT + permisos).\n\nCómo usarla:\n1. Levantar la BD (docker compose up -d), cargar db/scripts/inserts.sql y correr el backend (npm run start:dev).\n2. Importar este archivo en Postman.\n3. Correr la colección completa con el Collection Runner (en orden): cada carpeta usa ids que guarda la anterior.\n\nQUIÉN HACE CADA PETICIÓN (el prefijo del nombre):\n  ADMIN:     Authorization → Bearer Token → {{tokenAdmin}}     (admin@speek.com, rol admin)\n  USER:      Authorization → Bearer Token → {{tokenUser}}      (juanes_z, rol user, dueño de los carros 1 y 2)\n  OTRO USER: Authorization → Bearer Token → {{tokenOtroUser}}  (valen_moto, rol user: la \"otra persona\" para probar lo ajeno)\n  NUEVO:     Authorization → Bearer Token → {{tokenNuevo}}     (usuario que se registra en cada corrida y se borra al final)\n  TEMPORAL:  Authorization → Bearer Token → {{tokenTemp}}      (usuario que la carpeta 99 registra solo para probar el cierre de cuenta)\n  SIN TOKEN: Authorization → No Auth\nNo hay que copiar tokens a mano: ya están puestos en cada petición y se llenan solos al correr los logins de la carpeta 00.\nSi corres una petición suelta, corre antes el login de ese usuario.\n\nUsuarios del seed (contraseña Password123!): admin@speek.com (admin), juanes_z y valen_moto (user).\nCada corrida registra un usuario NUEVO (qa_<timestamp>) y la carpeta 99 lo elimina con todo su contenido.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -20,6 +20,40 @@
       "name": "00 - Auth",
       "description": "Registro, login (correo o username), recuperar contraseña. Cada corrida registra un usuario NUEVO (qa_<timestamp>).",
       "item": [
+        {
+          "name": "SIN TOKEN: Mensaje de bienvenida de la API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Mensaje de bienvenida de la API → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
         {
           "name": "SIN TOKEN: Registrar usuario NUEVO → guarda {{tokenNuevo}}",
           "event": [
@@ -1794,6 +1828,52 @@
           }
         },
         {
+          "name": "ADMIN: Ver un permiso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Ver un permiso → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('permissionId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/permissions/{{permissionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "permissions",
+                "{{permissionId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "ADMIN: Crear rol",
           "event": [
             {
@@ -1859,6 +1939,107 @@
           }
         },
         {
+          "name": "ADMIN: Ver el rol",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Ver el rol → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('roleId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{roleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles",
+                "{{roleId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Renombrar el rol",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Renombrar el rol → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('nombre nuevo', () => pm.expect(json.role_name === pm.collectionVariables.get('roleName') + '_editado').to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{roleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles",
+                "{{roleId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role_name\": \"{{roleName}}_editado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "ADMIN: Dar un permiso al rol",
           "event": [
             {
@@ -1909,6 +2090,52 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Ver la asignación rol-permiso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Ver la asignación rol-permiso → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('rolePermissionId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/role-permissions/{{rolePermissionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "role-permissions",
+                "{{rolePermissionId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -2036,6 +2263,169 @@
               "path": [
                 "roles",
                 "{{roleId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Crear permiso",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// el code solo admite minúsculas y guion bajo: se arma uno aleatorio por corrida",
+                  "pm.collectionVariables.set('permCode', 'perm_' + Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join(''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Crear permiso → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('newPermissionId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "permissions"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{permCode}}\",\n  \"description\": \"Permiso de prueba de Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Editar el permiso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Editar el permiso → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('descripción nueva', () => pm.expect(json.description === 'Descripción editada').to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/permissions/{{newPermissionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "permissions",
+                "{{newPermissionId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Descripción editada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Eliminar el permiso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Eliminar el permiso → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/permissions/{{newPermissionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "permissions",
+                "{{newPermissionId}}"
               ]
             },
             "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
@@ -2346,6 +2736,211 @@
           }
         },
         {
+          "name": "SIN TOKEN: Listar garages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Listar garages → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('responde una lista', () => pm.expect(Array.isArray(json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/garage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "garage"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Garage del usuario NUEVO → guarda {{garageId}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Garage del usuario NUEVO → guarda {{garageId}} → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae sus 2 vehículos', () => pm.expect(json.cars.length === 2).to.be.true);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('garageId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/garage/user/{{idPrueba}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "garage",
+                "user",
+                "{{idPrueba}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver un garage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver un garage → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('garageId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/garage/{{garageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "garage",
+                "{{garageId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Crear garage cuando ya tengo uno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Crear garage cuando ya tengo uno → 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/garage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "garage"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Borrar mi garage con vehículos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Borrar mi garage con vehículos → 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/garage/{{garageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "garage",
+                "{{garageId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "SIN TOKEN: Perfil de un vehículo (público)",
           "event": [
             {
@@ -2376,6 +2971,44 @@
               "path": [
                 "car",
                 "{{carId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Todos los vehículos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Todos los vehículos → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('responde una lista', () => pm.expect(Array.isArray(json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/car",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "car"
               ]
             },
             "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
@@ -2587,6 +3220,138 @@
           }
         },
         {
+          "name": "SIN TOKEN: Todas las fotos de vehículos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Todas las fotos de vehículos → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('responde una lista', () => pm.expect(Array.isArray(json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/car-photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "car-photos"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una foto de la galería",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una foto de la galería → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('carPhotoId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/car-photos/{{carPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "car-photos",
+                "{{carPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Cambiar la foto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Cambiar la foto → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('url nueva', () => pm.expect(json.photo_url === 'https://images.example.com/cars/miata-2.jpg').to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/car-photos/{{carPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "car-photos",
+                "{{carPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photo_url\": \"https://images.example.com/cars/miata-2.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "NUEVO: Foto en vehículo ajeno",
           "event": [
             {
@@ -2635,6 +3400,50 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Eliminar la foto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Eliminar la foto → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/car-photos/{{carPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "car-photos",
+                "{{carPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -3206,6 +4015,134 @@
           }
         },
         {
+          "name": "ADMIN: Todas las listas guardadas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Todas las listas guardadas → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('responde una lista', () => pm.expect(Array.isArray(json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/saved-cars",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "saved-cars"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Favoritos de un usuario (perfil)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Favoritos de un usuario (perfil) → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/saved-cars/user/{{idPrueba}}?context=favorite",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "saved-cars",
+                "user",
+                "{{idPrueba}}"
+              ],
+              "query": [
+                {
+                  "key": "context",
+                  "value": "favorite"
+                }
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver un guardado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver un guardado → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('savedCarId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/saved-cars/{{savedCarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "saved-cars",
+                "{{savedCarId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "NUEVO: Quitar del Dream Garage",
           "event": [
             {
@@ -3330,6 +4267,45 @@
               ],
               "path": [
                 "modification-catalog"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver un item del catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver un item del catálogo → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('catalogId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-catalog/{{catalogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-catalog",
+                "{{catalogId}}"
               ]
             },
             "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
@@ -3609,6 +4585,222 @@
           }
         },
         {
+          "name": "SIN TOKEN: Todas las fotos de modificaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Todas las fotos de modificaciones → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('responde una lista', () => pm.expect(Array.isArray(json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-photos"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Fotos de una modificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Fotos de una modificación → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae la foto', () => pm.expect(json.length >= 1).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-photos/modification/{{modId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-photos",
+                "modification",
+                "{{modId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una foto de modificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una foto de modificación → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('modPhotoId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-photos/{{modPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-photos",
+                "{{modPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Cambiar la foto a \"antes\"",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Cambiar la foto a \"antes\" → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('ahora es before', () => pm.expect(json.photo_type === 'before').to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-photos/{{modPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-photos",
+                "{{modPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photo_type\": \"before\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Eliminar la foto de la modificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Eliminar la foto de la modificación → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-photos/{{modPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-photos",
+                "{{modPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "SIN TOKEN: CURRENT BUILD (instaladas)",
           "event": [
             {
@@ -3723,6 +4915,83 @@
                 "car",
                 "{{carId}}",
                 "history"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Todas las modificaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Todas las modificaciones → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('responde una lista', () => pm.expect(Array.isArray(json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modifications"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una modificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una modificación → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('modId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modifications/{{modId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modifications",
+                "{{modId}}"
               ]
             },
             "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
@@ -3972,6 +5241,169 @@
               ]
             }
           }
+        },
+        {
+          "name": "ADMIN: Crear item del catálogo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// el code solo admite mayúsculas, números y guion bajo: se arma uno aleatorio por corrida",
+                  "pm.collectionVariables.set('catalogCode', 'QA_' + Array.from({ length: 8 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join(''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Crear item del catálogo → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('newCatalogId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-catalog"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{catalogCode}}\",\n  \"name\": \"Item de prueba\",\n  \"category\": \"Other\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Editar item del catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Editar item del catálogo → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('nombre nuevo', () => pm.expect(json.name === 'Item de prueba editado').to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-catalog/{{newCatalogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-catalog",
+                "{{newCatalogId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Item de prueba editado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Eliminar item del catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Eliminar item del catálogo → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/modification-catalog/{{newCatalogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "modification-catalog",
+                "{{newCatalogId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         }
       ]
     },
@@ -4171,6 +5603,83 @@
           }
         },
         {
+          "name": "SIN TOKEN: Todas las preguntas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Todas las preguntas → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('responde una lista', () => pm.expect(Array.isArray(json)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una pregunta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una pregunta → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('questionId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question/{{questionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question",
+                "{{questionId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "USER: Responde el dueño (OWNER)",
           "event": [
             {
@@ -4276,6 +5785,85 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Respuestas de la pregunta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Respuestas de la pregunta → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae las 2 respuestas', () => pm.expect(json.length >= 2).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/answers/question/{{questionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "answers",
+                "question",
+                "{{questionId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una respuesta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una respuesta → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('answerId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/answers/{{answerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "answers",
+                "{{answerId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -4468,6 +6056,50 @@
                 {
                   "key": "token",
                   "value": "{{tokenOtroUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Eliminar mi pregunta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Eliminar mi pregunta → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question/{{questionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question",
+                "{{questionId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -4693,6 +6325,46 @@
           }
         },
         {
+          "name": "SIN TOKEN: Fotos y videos del post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Fotos y videos del post → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae el video', () => pm.expect(json.length >= 1).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/post-media/post/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "post-media",
+                "post",
+                "{{postId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "SIN TOKEN: Publicaciones recientes (público)",
           "event": [
             {
@@ -4762,6 +6434,45 @@
                 "post",
                 "car",
                 "{{carId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una publicación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una publicación → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('postId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/post/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "post",
+                "{{postId}}"
               ]
             },
             "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
@@ -5096,6 +6807,45 @@
           }
         },
         {
+          "name": "SIN TOKEN: Ver un comentario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver un comentario → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('commentId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/comments/{{commentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comments",
+                "{{commentId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "NUEVO: Editar comentario ajeno",
           "event": [
             {
@@ -5145,6 +6895,50 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "USER: Eliminar mi comentario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER: Eliminar mi comentario → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/comments/{{commentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comments",
+                "{{commentId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -5284,6 +7078,50 @@
                 {
                   "key": "token",
                   "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Quitar el video de mi publicación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Quitar el video de mi publicación → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/post-media/{{mediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "post-media",
+                "{{mediaId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -5530,6 +7368,45 @@
           }
         },
         {
+          "name": "SIN TOKEN: Ver un grupo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver un grupo → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('groupId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/group/{{groupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "group",
+                "{{groupId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "USER: Unirse al grupo",
           "event": [
             {
@@ -5611,6 +7488,142 @@
               ],
               "path": [
                 "group-members"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"group_id\": \"{{groupId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Miembros del grupo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Miembros del grupo → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('creador y USER', () => pm.expect(json.length >= 2).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/group-members?group_id={{groupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "group-members"
+              ],
+              "query": [
+                {
+                  "key": "group_id",
+                  "value": "{{groupId}}"
+                }
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una membresía",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una membresía → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('memberId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/group-members/{{memberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "group-members",
+                "{{memberId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "USER: Editar una membresía (no se permite)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER: Editar una membresía (no se permite) → 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/group-members/{{memberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "group-members",
+                "{{memberId}}"
               ]
             },
             "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)",
@@ -6081,6 +8094,98 @@
           }
         },
         {
+          "name": "SIN TOKEN: Ver un seguimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver un seguimiento → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('followId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/followers/{{followId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "followers",
+                "{{followId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Editar un seguimiento (no se permite)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Editar un seguimiento (no se permite) → 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/followers/{{followId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "followers",
+                "{{followId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"followed_user_id\": \"2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "USER: Mis notificaciones",
           "event": [
             {
@@ -6218,6 +8323,104 @@
                 {
                   "key": "token",
                   "value": "{{tokenOtroUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Crear notificación manual para el NUEVO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Crear notificación manual para el NUEVO → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('adminNotificationId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{idPrueba}}\",\n  \"type\": \"system\",\n  \"message\": \"Bienvenido a Speek\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Eliminar mi notificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Eliminar mi notificación → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{adminNotificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "{{adminNotificationId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
                   "type": "string"
                 }
               ]
@@ -6978,6 +9181,104 @@
           }
         },
         {
+          "name": "NUEVO: Agregar otro producto al carrito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Agregar otro producto al carrito → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('cartItem2Id', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cart"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"1\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Quitar del carrito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Quitar del carrito → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cart/{{cartItem2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cart",
+                "{{cartItem2Id}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "NUEVO: Mis pedidos",
           "event": [
             {
@@ -7061,6 +9362,256 @@
                 {
                   "key": "token",
                   "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Items de un pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Items de un pedido → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae lo comprado', () => pm.expect(json.length >= 1).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order-items?order_id={{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order-items"
+              ],
+              "query": [
+                {
+                  "key": "order_id",
+                  "value": "{{orderId}}"
+                }
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Agregar un item al pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Agregar un item al pedido → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('orderItemId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order-items"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"product_id\": \"1\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Ver un item del pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Ver un item del pedido → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('orderItemId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order-items/{{orderItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order-items",
+                "{{orderItemId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Cambiar la cantidad del item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Cambiar la cantidad del item → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('cantidad nueva', () => pm.expect(Number(json.quantity) === 3).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order-items/{{orderItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order-items",
+                "{{orderItemId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Eliminar el item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Eliminar el item → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order-items/{{orderItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order-items",
+                "{{orderItemId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
                   "type": "string"
                 }
               ]
@@ -7170,6 +9721,240 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Agregar foto al producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Agregar foto al producto → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('productPhotoId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-photos"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{productId}}\",\n  \"photo_url\": \"https://images.example.com/shop/qa.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Fotos del producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Fotos del producto → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae la foto', () => pm.expect(json.length === 1).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-photos?product_id={{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-photos"
+              ],
+              "query": [
+                {
+                  "key": "product_id",
+                  "value": "{{productId}}"
+                }
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una foto del producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una foto del producto → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('productPhotoId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-photos/{{productPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-photos",
+                "{{productPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Cambiar la foto del producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Cambiar la foto del producto → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-photos/{{productPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-photos",
+                "{{productPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photo_url\": \"https://images.example.com/shop/qa-2.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Eliminar la foto del producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Eliminar la foto del producto → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-photos/{{productPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-photos",
+                "{{productPhotoId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -7308,6 +10093,240 @@
               "path": [
                 "product",
                 "{{productId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Crear categoría",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Crear categoría → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('categoryId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-category",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-category"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Categoría QA {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Ver una categoría",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Ver una categoría → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('es el que pedí', () => pm.expect(String(json.id) === String(pm.collectionVariables.get('categoryId'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-category/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-category",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Renombrar la categoría",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Renombrar la categoría → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-category/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-category",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Categoría QA editada {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Eliminar la categoría",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Eliminar la categoría → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-category/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-category",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ADMIN: Eliminar el pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN: Eliminar el pedido → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
               ]
             },
             "description": "Authorization → Type: Bearer Token → Token: {{tokenAdmin}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login ADMIN\" (carpeta 00) - admin@speek.com, rol admin)",
@@ -7649,6 +10668,50 @@
           }
         },
         {
+          "name": "NUEVO: Eliminar mi grupo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Eliminar mi grupo → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/group/{{groupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "group",
+                "{{groupId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "NUEVO: Quitar el favorito y el seguimiento",
           "event": [
             {
@@ -7721,6 +10784,94 @@
               "path": [
                 "car",
                 "{{car2Id}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Eliminar mi otro vehículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Eliminar mi otro vehículo → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/car/{{carId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "car",
+                "{{carId}}"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "NUEVO: Eliminar mi garage (ya vacío)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('NUEVO: Eliminar mi garage (ya vacío) → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/garage/{{garageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "garage",
+                "{{garageId}}"
               ]
             },
             "description": "Authorization → Type: Bearer Token → Token: {{tokenNuevo}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario NUEVO\" y \"SIN TOKEN: Login NUEVO\" (carpeta 00) - usuario que se crea en cada corrida, rol user)",
@@ -7904,6 +11055,152 @@
               "type": "noauth"
             }
           }
+        },
+        {
+          "name": "SIN TOKEN: Registrar usuario TEMPORAL → guarda {{tokenTemp}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Registrar usuario TEMPORAL → guarda {{tokenTemp}} → 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenTemp', json.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Temporal\",\n  \"username\": \"tmp_{{runId}}\",\n  \"email\": \"tmp_{{runId}}@test.com\",\n  \"password\": \"Clave12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TEMPORAL: Cerrar mi cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TEMPORAL: Cerrar mi cuenta → 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me",
+                "close"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenTemp}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario TEMPORAL\" (carpeta 99) - usuario que se crea solo para probar el cierre de cuenta)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTemp}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"Clave12345\",\n  \"confirm\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TEMPORAL: La cuenta cerrada ya no entra",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TEMPORAL: La cuenta cerrada ya no entra → 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenTemp}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Registrar usuario TEMPORAL\" (carpeta 99) - usuario que se crea solo para probar el cierre de cuenta)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTemp}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         }
       ]
     }
@@ -8051,6 +11348,50 @@
     },
     {
       "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "permCode",
+      "value": ""
+    },
+    {
+      "key": "newPermissionId",
+      "value": ""
+    },
+    {
+      "key": "garageId",
+      "value": ""
+    },
+    {
+      "key": "catalogCode",
+      "value": ""
+    },
+    {
+      "key": "newCatalogId",
+      "value": ""
+    },
+    {
+      "key": "adminNotificationId",
+      "value": ""
+    },
+    {
+      "key": "cartItem2Id",
+      "value": ""
+    },
+    {
+      "key": "orderItemId",
+      "value": ""
+    },
+    {
+      "key": "productPhotoId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "tokenTemp",
       "value": ""
     }
   ]

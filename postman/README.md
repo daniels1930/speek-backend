@@ -29,6 +29,14 @@ Se corre en orden (carpetas 00 → 99) y debe salir todo en verde.
 No hay que copiar tokens ni ids: cada petición guarda lo que crea y las siguientes lo usan.
 Cada corrida registra un usuario **NUEVO** (`qa_<número>`) y la carpeta **99 - Limpieza** lo borra al final.
 
+La colección cubre **todas las rutas de la API** (171): 236 peticiones con 336 pruebas.
+
+### Contra producción (Railway)
+
+En la pestaña **Variables** de la colección, cambiar `baseUrl` a `https://backend-speek-262-production.up.railway.app` (con `https` y **sin** `/` al final; si no, todo da 404).
+Ahí pasa todo menos `Restablecer contraseña con el token`: en producción la API no devuelve el `reset_token` por seguridad.
+Ojo: cada corrida crea y borra datos en la base de producción y deja un usuario `tmp_<número>` con la cuenta cerrada.
+
 ## 4. Quién hace cada petición
 
 El nombre de cada petición empieza con **quién la hace** (por rol). El token ya viene puesto en la pestaña **Authorization**:
@@ -39,6 +47,7 @@ El nombre de cada petición empieza con **quién la hace** (por rol). El token y
 | `USER:` | Bearer Token `{{tokenUser}}` | juanes_z (rol user, dueño de los carros 1 y 2) |
 | `OTRO USER:` | Bearer Token `{{tokenOtroUser}}` | valen_moto (rol user): la "otra persona", para probar que no se puede tocar lo ajeno |
 | `NUEVO:` | Bearer Token `{{tokenNuevo}}` | usuario que se registra al empezar cada corrida y se borra al final |
+| `TEMPORAL:` | Bearer Token `{{tokenTemp}}` | usuario que la carpeta 99 registra solo para probar el cierre de cuenta |
 | `SIN TOKEN:` | No Auth | visitante (sin sesión) |
 
 **¿Por qué NUEVO?** Para probar registro, cambiar contraseña o correo, comprar, cerrar sesión, etc. sin dañar a los usuarios del seed.

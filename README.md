@@ -14,6 +14,10 @@ La plataforma gira alrededor de cuatro elementos: el **vehículo**, su **build**
 
 Este repositorio contiene el **backend**, hecho con NestJS y TypeORM.
 
+**En producción (Railway):**
+- API: https://backend-speek-262-production.up.railway.app
+- Documentación (Swagger): https://backend-speek-262-production.up.railway.app/docs
+
 ## Funcionalidades
 
 - **Cuentas:** registro, inicio de sesión con JWT, recuperación de contraseña, cierre de sesión, perfil, privacidad y preferencias de notificaciones.
@@ -34,6 +38,9 @@ Este repositorio contiene el **backend**, hecho con NestJS y TypeORM.
 - **Base de datos:** PostgreSQL
 - **Infraestructura local:** Docker Compose
 - **Autenticación:** JWT (Passport) con roles y permisos
+- **Documentación:** Swagger (OpenAPI)
+- **Despliegue:** Docker (Dockerfile multi-stage) en Railway
+- **Pruebas:** Jest (unitarias) y Postman (integración)
 
 ---
 
@@ -75,9 +82,9 @@ La primera vez que arranca, TypeORM crea las tablas solo (`synchronize: true`). 
 docker compose exec -T db psql -U postgres -d supercoderosos_db < db/scripts/inserts.sql
 ```
 
-El seed se corre **una sola vez**: si lo corres otra vez, se duplican los datos. Para empezar de cero, mira la sección [Reiniciar la base de datos](#8-reiniciar-la-base-de-datos).
+El seed se corre **una sola vez**: si lo corres otra vez, se duplican los datos. Para empezar de cero, mira la sección [Reiniciar la base de datos](#10-reiniciar-la-base-de-datos).
 
-La API queda en `http://localhost:3000`.
+La API queda en `http://localhost:3000` y su documentación en `http://localhost:3000/docs`.
 
 ## 3. Usuarios de prueba (seed)
 
@@ -108,17 +115,33 @@ Cómo funcionan los permisos:
 - El usuario siempre sale del token: si mandas `user_id` en el body, responde **400**.
 - El token dura 1 hora. Si da **401**, vuelve a iniciar sesión.
 
-## 5. Probar con Postman (recomendado)
+## 5. Documentación con Swagger
 
-En la carpeta `postman/` está la colección completa, con pruebas automáticas:
+Con la API corriendo, abre **`http://localhost:3000/docs`** (o en producción: https://backend-speek-262-production.up.railway.app/docs). Ahí están todos los endpoints agrupados por módulo, con lo que reciben y lo que responden.
+
+Para probar un endpoint desde el navegador:
+1. Abre el endpoint → **Try it out** → llena los datos → **Execute**.
+2. Para los que tienen candado 🔒: ejecuta `POST /auth/login`, copia el `access_token`, haz clic en **Authorize** (arriba a la derecha), pégalo y acepta. Desde ahí todos los endpoints protegidos usan ese token.
+
+Cómo está armado:
+- `src/main.ts` crea la página en la ruta `/docs` (`SwaggerModule.setup`).
+- El plugin de Swagger en `nest-cli.json` lee los DTOs y sus validaciones (`@IsEmail`, `@MinLength`…) para documentar los body automáticamente.
+- Cada controller tiene `@ApiTags` (la sección) y cada endpoint `@ApiOperation` (qué hace). Los filtros opcionales usan `@ApiQuery`.
+- El decorador `@Permissions(...)` además marca el endpoint con el candado y documenta las respuestas 401 y 403.
+
+## 6. Probar con Postman (recomendado)
+
+En la carpeta `postman/` está la colección completa, con pruebas automáticas. Cubre **todas las rutas de la API** (171), con 236 peticiones y 336 pruebas:
 
 1. Postman → **Import** → arrastra `postman/speek-backend.postman_collection.json`.
 2. Clic derecho en la colección → **Run collection** → **Run**.
 3. Se corre en orden (carpetas 00 a 99) y todo debe salir en verde.
 
-La colección inicia sesión sola, guarda los ids que va creando y al final borra lo que creó. Cada petición dice en su nombre quién la hace (`ADMIN:`, `USER:`, `OTRO USER:`, `NUEVO:`, `SIN TOKEN:`). Algunas están hechas para fallar a propósito (401, 403, 400…) y así comprobar la seguridad: si responden lo que dicen, pasan en verde. Más detalles en [`postman/README.md`](postman/README.md).
+La colección inicia sesión sola, guarda los ids que va creando y al final borra lo que creó. Cada petición dice en su nombre quién la hace (`ADMIN:`, `USER:`, `OTRO USER:`, `NUEVO:`, `TEMPORAL:`, `SIN TOKEN:`). Algunas están hechas para fallar a propósito (401, 403, 400…) y así comprobar la seguridad: si responden lo que dicen, pasan en verde. Más detalles en [`postman/README.md`](postman/README.md).
 
-## 6. Cómo probar cada funcionalidad
+**Contra producción:** cambia la variable `baseUrl` de la colección a `https://backend-speek-262-production.up.railway.app` (con `https` y **sin** `/` al final). Ahí todo pasa menos `Restablecer contraseña con el token`: en producción la API no devuelve el `reset_token` por seguridad (en una app real llegaría por correo), así que esa prueba no tiene con qué restablecer.
+
+## 7. Cómo probar cada funcionalidad
 
 Si quieres probar una por una a mano, usa estos endpoints. "Público" no pide token; los demás piden iniciar sesión.
 
@@ -128,7 +151,7 @@ Si quieres probar una por una a mano, usa estos endpoints. "Público" no pide to
 | Crear cuenta (la foto es opcional) | `POST /auth/register` con `name`, `username`, `email`, `password` y `picture` opcional |
 | Iniciar sesión con correo o username | `POST /auth/login` |
 | Responder si tiene vehículo (después de registrarse) | `PATCH /users/me/onboarding` con `{ "has_vehicle": true }` |
-| Recuperar contraseña | `POST /auth/forgot-password` → en desarrollo devuelve `reset_token` → `POST /auth/reset-password` con `token` y `newPassword` |
+| Recuperar contraseña | `POST /auth/forgot-password` → en desarrollo devuelve `reset_token` (en producción no) → `POST /auth/reset-password` con `token` y `newPassword` |
 | Ver quién soy | `GET /auth/me` |
 | Cerrar sesión (el token deja de servir) | `POST /auth/logout` |
 
@@ -230,7 +253,49 @@ Si quieres probar una por una a mano, usa estos endpoints. "Público" no pide to
 | Mis pedidos | `GET /orders/me` y `GET /orders/:id` |
 | Completar o cancelar un pedido | `PATCH /orders/:id` con `status` (solo admin) |
 
-## 7. Comandos útiles
+## 8. Despliegue (Docker + Railway)
+
+La API está desplegada en [Railway](https://railway.app) con su propia base de datos PostgreSQL.
+
+### Dockerfile multi-stage
+
+El `Dockerfile` arma la imagen en 3 etapas:
+
+1. **deps:** instala todas las dependencias con `npm ci` (versiones exactas del `package-lock.json`).
+2. **builder:** compila TypeScript a JavaScript (`npm run build` → `dist/`).
+3. **runner:** imagen final con solo las dependencias de producción (`npm ci --omit=dev`) y la carpeta `dist/`. Arranca con `node dist/main`.
+
+Solo la última etapa llega a producción, así que la imagen queda liviana (sin TypeScript, Jest ni herramientas de desarrollo). El `.dockerignore` evita copiar `node_modules`, `dist` y el `.env` al construirla.
+
+Para probar el build de la imagen en local:
+
+```bash
+docker build -t speek-backend .
+```
+
+### Cómo está configurado Railway
+
+1. Un servicio **PostgreSQL** (Railway genera las credenciales y el volumen persistente).
+2. Un servicio con este repositorio de GitHub, rama **`main`**, con **Builder: Dockerfile**.
+3. Las variables del backend:
+
+| Variable | Valor en Railway |
+|---|---|
+| `POSTGRES_HOST` | `postgres.railway.internal` (red privada de Railway, no la IP pública) |
+| `POSTGRES_PORT` | `5432` |
+| `POSTGRES_USER` | `postgres` |
+| `POSTGRES_PASSWORD` | la `PGPASSWORD` del servicio de Postgres |
+| `POSTGRES_DB` | `railway` |
+| `PORT` | `3000` |
+| `JWT_SECRET` | un secreto distinto al de desarrollo |
+| `JWT_EXPIRES_IN` | `1h` |
+| `PUBLIC_APP_URL` | el dominio público de Railway |
+
+4. Un dominio público generado en **Settings → Networking**.
+
+Cada push o merge a `main` vuelve a desplegar la API automáticamente. Para ver la base de producción desde DBeaver se usa el acceso público del servicio de Postgres (**Settings → Networking**); si el proveedor de internet no resuelve el dominio `*.proxy.rlwy.net`, se pone su IP (`dig +short <dominio>`).
+
+## 9. Comandos útiles
 
 | Comando | Qué hace |
 |---|---|
@@ -238,8 +303,9 @@ Si quieres probar una por una a mano, usa estos endpoints. "Público" no pide to
 | `npm run build` | Compila el proyecto en `dist/` |
 | `npm run lint` | Revisa el código con oxlint |
 | `npm test` | Corre las pruebas unitarias |
+| `docker build -t speek-backend .` | Construye la imagen de producción |
 
-## 8. Reiniciar la base de datos
+## 10. Reiniciar la base de datos
 
 Para borrar todos los datos y empezar de cero:
 
@@ -249,7 +315,7 @@ docker compose exec -T db psql -U postgres -d supercoderosos_db -c "DROP SCHEMA 
 
 Después reinicia la API (para que TypeORM vuelva a crear las tablas) y vuelve a cargar el seed.
 
-## 9. Problemas comunes
+## 11. Problemas comunes
 
 | Problema | Solución |
 |---|---|
@@ -258,8 +324,9 @@ Después reinicia la API (para que TypeORM vuelva a crear las tablas) y vuelve a
 | `The container name "/postgres-db" is already in use` | Otro proyecto usa ese nombre de contenedor: cambia `POSTGRES_CONTAINER_NAME` en el `.env` |
 | `The "user" role does not exist` al registrarse | Falta cargar el seed (paso 2) |
 | La API no arranca por `JWT_SECRET` | Copia las variables `JWT_*` de `.env.example` a tu `.env` |
+| En Postman contra Railway todo da `404` | El `baseUrl` termina en `/` (queda `//auth/...`) o usa `http`: debe ser `https://...railway.app` sin `/` al final |
 
-## 10. Estructura del proyecto
+## 12. Estructura del proyecto
 
 ```
 src/
@@ -271,7 +338,10 @@ src/
 ├── social/        # group, group-members, followers, notifications
 ├── shop/          # product, product-category, product-photos, cart, orders, order-items
 ├── entities/      # entidades de TypeORM (tablas)
-└── main.ts        # arranque de la app (ValidationPipe global)
+└── main.ts        # arranque de la app (ValidationPipe global y Swagger en /docs)
 db/scripts/inserts.sql   # datos de prueba (seed)
 postman/                 # colección de Postman con pruebas automáticas
+Dockerfile               # imagen de producción (multi-stage) para Railway
+.dockerignore            # lo que no entra en la imagen
+docker-compose.yml       # PostgreSQL local
 ```
