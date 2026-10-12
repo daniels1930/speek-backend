@@ -1,4 +1,4 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { CreateCommentDto } from './create-comment.dto';
 
 // No se puede reasignar el post, el autor ni el comentario padre al editar.

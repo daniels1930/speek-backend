@@ -10,6 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
@@ -22,11 +23,13 @@ import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 
 // Las preguntas se leen públicamente (pestaña Questions); preguntar pide cuenta
+@ApiTags('Questions')
 @Controller('question')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class QuestionController {
   constructor(private readonly questionService: QuestionService) {}
 
+  @ApiOperation({ summary: 'Ask a question about a vehicle' })
   @Post()
   @Permissions('create_question')
   create(
@@ -36,6 +39,7 @@ export class QuestionController {
     return this.questionService.create(createQuestionDto, req.user!);
   }
 
+  @ApiOperation({ summary: 'List questions' })
   @Get()
   @Public()
   findAll() {
@@ -44,18 +48,21 @@ export class QuestionController {
 
   // OJO: debe ir antes de @Get(':id')
   // pestaña Questions del perfil del vehículo
+  @ApiOperation({ summary: 'Questions of a vehicle' })
   @Get('car/:carId')
   @Public()
   findByCar(@Param('carId', ParseIntPipe) carId: number) {
     return this.questionService.findByCar(carId);
   }
 
+  @ApiOperation({ summary: 'Get a question' })
   @Get(':id')
   @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.questionService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Edit my question' })
   @Patch(':id')
   @Permissions('update_question')
   update(
@@ -66,6 +73,7 @@ export class QuestionController {
     return this.questionService.update(id, updateQuestionDto, req.user!);
   }
 
+  @ApiOperation({ summary: 'Delete my question' })
   @Delete(':id')
   @Permissions('delete_question')
   remove(
