@@ -1,34 +1,54 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, Req, UseGuards } from '@nestjs/common';
+import { Permissions } from '../../auth/decorators/permissions.decorator';
+import { Public } from '../../auth/decorators/public.decorator';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../auth/guards/permissions.guard';
+import type { AuthenticatedRequest } from '../../auth/interfaces/authenticated-request.interface';
+import { ParseBigintPipe } from '../../community/common/parse-bigint.pipe';
 import { NotificationsService } from './notifications.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { UpdateNotificationDto } from './dto/update-notification.dto';
 
+// Cada usuario ve y maneja SOLO sus notificaciones (sale del token)
 @Controller('notifications')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  // Las notificaciones las crea el sistema; a mano, solo el admin
   @Post()
-  create(@Body() createNotificationDto: CreateNotificationDto) {
-    return this.notificationsService.create(createNotificationDto);
+  @Permissions('access_admin_panel')
+  create(@Body() dto: CreateNotificationDto) {
+    return this.notificationsService.create(dto);
   }
 
+  // Mis notificaciones. ?is_read=false para solo las no leídas
   @Get()
-  findAll() {
-    return this.notificationsService.findAll();
+  @Permissions('read_notifications')
+  findAll(@Req() req: AuthenticatedRequest, @Query('is_read') isRead?: string) {
+    return this.notificationsService.findAll(req.user!.id, isRead);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.notificationsService.findOne(+id);
+  @Permissions('read_notifications')
+  findOne(@Param('id', ParseBigintPipe) id: string, @Req() req: AuthenticatedRequest) {
+    return this.notificationsService.findOne(id, req.user!);
   }
 
+  // Marcarla como leída
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateNotificationDto: UpdateNotificationDto) {
-    return this.notificationsService.update(+id, updateNotificationDto);
+  @Permissions('update_notifications')
+  update(
+    @Param('id', ParseBigintPipe) id: string,
+    @Body() dto: UpdateNotificationDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.notificationsService.update(id, dto, req.user!);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.notificationsService.remove(+id);
+  @Permissions('update_notifications')
+  remove(@Param('id', ParseBigintPipe) id: string, @Req() req: AuthenticatedRequest) {
+    return this.notificationsService.remove(id, req.user!);
   }
 }

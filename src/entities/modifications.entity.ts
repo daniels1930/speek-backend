@@ -18,11 +18,14 @@ export class Modifications {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'car_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'car_id', type: 'bigint' })
   car_id: string;
 
-  @Column({ name: 'modification_catalog_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'modification_catalog_id', type: 'bigint' })
   modification_catalog_id: string;
+
+  @Column({ type: 'text', nullable: true })
+  name: string | null; // nombre del producto que escribe el usuario (si no, el del catálogo)
 
   @Column({ type: 'text', nullable: true })
   brand: string | null; // marca específica de esta instalación (puede variar aunque el tipo de catálogo sea el mismo)
@@ -39,10 +42,10 @@ export class Modifications {
   @Column({ type: 'enum', enum: ModificationStatus, default: ModificationStatus.Planned })
   status: ModificationStatus;
 
-  @Column({ name: 'product_id', type: 'bigint', nullable: true, insert: false, update: false })
+  @Column({ name: 'product_id', type: 'bigint', nullable: true })
   product_id: string | null;
 
-  @ManyToOne(() => Car, (car) => car.modifications)
+  @ManyToOne(() => Car, (car) => car.modifications, { onDelete: 'CASCADE' }) // al borrar el vehículo se borra su build
   @JoinColumn({ name: 'car_id' })
   car: Car;
 

@@ -5,6 +5,7 @@ import { User } from './user.entity';
 export enum SavedCarsContext {
   Favorite = 'favorite',
   DreamGarage = 'dream_garage',
+  Following = 'following', // seguir un vehículo
 }
 
 @Entity({ name: 'SavedCars', schema: 'public' })
@@ -15,10 +16,10 @@ export class SavedCars {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'user_id', type: 'bigint' })
   user_id: string;
 
-  @Column({ name: 'car_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'car_id', type: 'bigint' })
   car_id: string;
 
   @Column({ type: 'enum', enum: SavedCarsContext, default: SavedCarsContext.Favorite })
@@ -28,7 +29,7 @@ export class SavedCars {
   @JoinColumn({ name: 'user_id' })
   user: User;
 
-  @ManyToOne(() => Car, (car) => car.saved_cars)
+  @ManyToOne(() => Car, (car) => car.saved_cars, { onDelete: 'CASCADE' }) // al borrar el vehículo desaparece de favoritos / Dream Garage
   @JoinColumn({ name: 'car_id' })
   car: Car;
 }

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { ModificationCatalogController } from './modification-catalog.controller';
 import { ModificationCatalogService } from './modification-catalog.service';
 
@@ -8,10 +9,12 @@ describe('ModificationCatalogController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ModificationCatalogController],
-      providers: [ModificationCatalogService],
+      providers: [{ provide: ModificationCatalogService, useValue: {} }],
     }).compile();
 
-    controller = module.get<ModificationCatalogController>(ModificationCatalogController);
+    controller = module.get<ModificationCatalogController>(
+      ModificationCatalogController,
+    );
   });
 
   it('should be defined', () => {
