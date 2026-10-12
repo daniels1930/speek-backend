@@ -13,6 +13,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
@@ -27,18 +28,21 @@ import { UpdateCarDto } from './dto/update-car.dto';
 
 // Guards en toda la clase. Leer es público (cualquiera ve el perfil de un vehículo);
 // crear, editar y borrar pide token + permiso, y el service valida que sea el dueño
+@ApiTags('Cars')
 @Controller('car')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class CarController {
   constructor(private readonly carService: CarService) {}
 
   // el dueño sale del token
+  @ApiOperation({ summary: 'Create a vehicle (owner from the token)' })
   @Post()
   @Permissions('create_car')
   create(@Body() createCarDto: CreateCarDto, @Req() req: AuthenticatedRequest) {
     return this.carService.create(createCarDto, req.user!);
   }
 
+  @ApiOperation({ summary: 'List vehicles' })
   @Get()
   @Public()
   findAll() {
@@ -47,6 +51,10 @@ export class CarController {
 
   // OJO: las rutas fijas deben ir antes de @Get(':id')
   // ej: /car/filter?type=moto&brand=yamaha  o  /car/filter?text=370z
+  @ApiQuery({ name: 'type', required: false, description: 'carro or moto', enum: CarType })
+  @ApiQuery({ name: 'brand', required: false, description: 'Brand name' })
+  @ApiQuery({ name: 'text', required: false, description: 'Free text (model, name...)' })
+  @ApiOperation({ summary: 'Filter vehicles by type, brand or text' })
   @Get('filter')
   @Public()
   findWithFilters(
@@ -60,6 +68,9 @@ export class CarController {
   }
 
   // destacados. ej: /car/featured?type=moto&limit=4 (sin type -> carros y motos)
+  @ApiQuery({ name: 'type', required: false, description: 'carro or moto (without it: both)', enum: CarType })
+  @ApiQuery({ name: 'limit', required: false, description: 'How many (default 6)', type: Number })
+  @ApiOperation({ summary: 'Featured vehicles' })
   @Get('featured')
   @Public()
   findFeatured(
@@ -71,6 +82,8 @@ export class CarController {
   }
 
   // builds populares por likes y comentarios
+  @ApiQuery({ name: 'limit', required: false, description: 'How many (default 6)', type: Number })
+  @ApiOperation({ summary: 'Popular builds by likes and comments' })
   @Get('popular-builds')
   @Public()
   findPopularBuilds(
@@ -80,12 +93,14 @@ export class CarController {
   }
 
   // buscador de Discover -> vehículos, usuarios y marcas. ej: /car/search?q=nissan
+  @ApiOperation({ summary: 'Discover search: vehicles, users and brands' })
   @Get('search')
   @Public()
   search(@Query('q') text: string) {
     return this.carService.search(text);
   }
 
+  @ApiOperation({ summary: 'Vehicles of a user' })
   @Get('user/:userId')
   @Public()
   findByUser(@Param('userId', ParseIntPipe) userId: number) {
@@ -93,12 +108,14 @@ export class CarController {
   }
 
   // esta ruta debe ir antes de:id/share para validar el id como número.
+  @ApiOperation({ summary: 'Public share link of a vehicle' })
   @Get(':id/share')
   @Public()
   share(@Param('id', ParseIntPipe) id: number) {
     return this.carService.getShareLink(id);
   }
 
+  @ApiOperation({ summary: 'Vehicle profile' })
   @Get(':id')
   @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
@@ -106,6 +123,7 @@ export class CarController {
   }
 
   // solo el dueño
+  @ApiOperation({ summary: 'Set as my main vehicle' })
   @Patch(':id/principal')
   @Permissions('update_car')
   setPrincipal(
@@ -116,6 +134,7 @@ export class CarController {
   }
 
   // solo el dueño
+  @ApiOperation({ summary: 'Edit my vehicle' })
   @Patch(':id')
   @Permissions('update_car')
   update(
@@ -127,6 +146,7 @@ export class CarController {
   }
 
   // el dueño (o un admin que modera)
+  @ApiOperation({ summary: 'Delete my vehicle (or admin moderation)' })
   @Delete(':id')
   @Permissions('delete_car')
   remove(

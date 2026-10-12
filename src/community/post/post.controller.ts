@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post as HttpPost, Req, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -10,18 +11,21 @@ import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 
 // Leer es público (un visitante ve una muestra); publicar e interactuar pide cuenta
+@ApiTags('Posts')
 @Controller('post')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class PostController {
   constructor(private readonly postService: PostService) {}
 
   // el autor sale del token
+  @ApiOperation({ summary: 'Create a post (author from the token)' })
   @HttpPost()
   @Permissions('create_post')
   create(@Body() createPostDto: CreatePostDto, @Req() req: AuthenticatedRequest) {
     return this.postService.create({ ...createPostDto, user_id: req.user!.id });
   }
 
+  @ApiOperation({ summary: 'List posts' })
   @Get()
   @Public()
   findAll() {
@@ -30,6 +34,7 @@ export class PostController {
 
   // OJO: las rutas fijas van antes de @Get(':id')
   // posts de un vehículo
+  @ApiOperation({ summary: 'Posts of a vehicle' })
   @Get('car/:carId')
   @Public()
   findAllByCar(@Param('carId', ParseBigintPipe) carId: string) {
@@ -37,6 +42,7 @@ export class PostController {
   }
 
   // posts de un grupo
+  @ApiOperation({ summary: 'Posts of a group' })
   @Get('group/:groupId')
   @Public()
   findAllByGroup(@Param('groupId', ParseBigintPipe) groupId: string) {
@@ -44,18 +50,21 @@ export class PostController {
   }
 
   // enlace público para compartir una publicación.
+  @ApiOperation({ summary: 'Public share link of a post' })
   @Get(':id/share')
   @Public()
   share(@Param('id', ParseBigintPipe) id: string) {
     return this.postService.getShareLink(id);
   }
 
+  @ApiOperation({ summary: 'Get a post' })
   @Get(':id')
   @Public()
   findOne(@Param('id', ParseBigintPipe) id: string) {
     return this.postService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Edit my post' })
   @Patch(':id')
   @Permissions('update_post')
   update(
@@ -66,6 +75,7 @@ export class PostController {
     return this.postService.update(id, updatePostDto, req.user!);
   }
 
+  @ApiOperation({ summary: 'Delete my post' })
   @Delete(':id')
   @Permissions('delete_post')
   remove(@Param('id', ParseBigintPipe) id: string, @Req() req: AuthenticatedRequest) {

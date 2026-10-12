@@ -10,6 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
@@ -25,11 +26,13 @@ import { UpdateModificationDto } from './dto/update-modification.dto';
 
 // El build se ve públicamente (pestaña Build del perfil del vehículo );
 // solo el dueño del vehículo lo modifica
+@ApiTags('Modifications (build)')
 @Controller('modifications')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class ModificationsController {
   constructor(private readonly modificationsService: ModificationsService) {}
 
+  @ApiOperation({ summary: 'Add a modification to a vehicle build (owner)' })
   @Post()
   @Permissions('manage_build')
   create(
@@ -39,6 +42,7 @@ export class ModificationsController {
     return this.modificationsService.create(createModificationDto, req.user!);
   }
 
+  @ApiOperation({ summary: 'Add a modification from a shop product (owner)' })
   @Post('from-product')
   @Permissions('manage_build')
   createFromProduct(
@@ -51,6 +55,7 @@ export class ModificationsController {
     );
   }
 
+  @ApiOperation({ summary: 'List all modifications' })
   @Get()
   @Public()
   findAll() {
@@ -59,6 +64,7 @@ export class ModificationsController {
 
   // OJO: las rutas fijas deben ir antes de @Get(':id')
   // CURRENT BUILD
+  @ApiOperation({ summary: 'Current build of a vehicle (installed mods)' })
   @Get('car/:carId/current')
   @Public()
   findCurrentBuild(@Param('carId', ParseIntPipe) carId: number) {
@@ -68,6 +74,7 @@ export class ModificationsController {
     );
   }
 
+  @ApiOperation({ summary: 'Planned modifications of a vehicle' })
   @Get('car/:carId/planned')
   @Public()
   findPlanned(@Param('carId', ParseIntPipe) carId: number) {
@@ -78,18 +85,21 @@ export class ModificationsController {
   }
 
   // historial
+  @ApiOperation({ summary: 'Modification history of a vehicle' })
   @Get('car/:carId/history')
   @Public()
   findHistory(@Param('carId', ParseIntPipe) carId: number) {
     return this.modificationsService.findHistory(carId);
   }
 
+  @ApiOperation({ summary: 'Get a modification' })
   @Get(':id')
   @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.modificationsService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Mark a planned modification as installed (owner)' })
   @Patch(':id/install')
   @Permissions('manage_build')
   install(
@@ -99,6 +109,7 @@ export class ModificationsController {
     return this.modificationsService.install(id, req.user!);
   }
 
+  @ApiOperation({ summary: 'Update a modification (owner)' })
   @Patch(':id')
   @Permissions('manage_build')
   update(
@@ -113,6 +124,7 @@ export class ModificationsController {
     );
   }
 
+  @ApiOperation({ summary: 'Delete a modification (owner)' })
   @Delete(':id')
   @Permissions('manage_build')
   remove(

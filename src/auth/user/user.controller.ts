@@ -14,6 +14,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { UserStatus } from '../../entities/user.entity';
 import { Permissions } from '../decorators/permissions.decorator';
@@ -32,6 +33,7 @@ import { UpdatePrivacyDto } from './dto/update-privacy.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserService } from './user.service';
 
+@ApiTags('Users')
 @Controller('users')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class UserController {
@@ -40,6 +42,7 @@ export class UserController {
   // ⚠️ rutas fijas (me, admin/summary) ANTES de @Get(':id')
 
   // mi perfil
+  @ApiOperation({ summary: 'Get my profile' })
   @Get('me')
   @Permissions('read_own_profile')
   getMe(@Req() req: AuthenticatedRequest) {
@@ -47,6 +50,7 @@ export class UserController {
   }
 
   // guarda la respuesta del onboarding inicial.
+  @ApiOperation({ summary: 'Save the onboarding answer' })
   @Patch('me/onboarding')
   @Permissions('update_profile')
   completeOnboarding(
@@ -57,6 +61,7 @@ export class UserController {
   }
 
   // editar mi perfil
+  @ApiOperation({ summary: 'Edit my profile' })
   @Patch('me')
   @Permissions('update_profile')
   updateProfile(
@@ -67,6 +72,7 @@ export class UserController {
   }
 
   // cambiar contraseña
+  @ApiOperation({ summary: 'Change my password' })
   @Patch('me/password')
   @Permissions('update_account')
   changePassword(
@@ -77,6 +83,7 @@ export class UserController {
   }
 
   // cambiar correo
+  @ApiOperation({ summary: 'Change my email' })
   @Patch('me/email')
   @Permissions('update_account')
   changeEmail(@Req() req: AuthenticatedRequest, @Body() dto: ChangeEmailDto) {
@@ -84,6 +91,7 @@ export class UserController {
   }
 
   // privacidad
+  @ApiOperation({ summary: 'Update my privacy settings' })
   @Patch('me/privacy')
   @Permissions('update_account')
   updatePrivacy(
@@ -94,6 +102,7 @@ export class UserController {
   }
 
   // preferencias de notificaciones
+  @ApiOperation({ summary: 'Update my notification preferences' })
   @Patch('me/notification-settings')
   @Permissions('update_account')
   updateNotificationSettings(
@@ -104,6 +113,7 @@ export class UserController {
   }
 
   // cerrar mi cuenta (pide contraseña + confirm: true)
+  @ApiOperation({ summary: 'Close my account (password + confirm required)' })
   @Post('me/close')
   @HttpCode(HttpStatus.OK)
   @Permissions('update_account')
@@ -112,6 +122,7 @@ export class UserController {
   }
 
   // resumen del panel de administración
+  @ApiOperation({ summary: 'Admin panel summary' })
   @Get('admin/summary')
   @Permissions('access_admin_panel')
   adminSummary() {
@@ -119,6 +130,9 @@ export class UserController {
   }
 
   // listado completo de usuarios. ej: /users?search=juan&status=suspended
+  @ApiQuery({ name: 'search', required: false, description: 'Text to search by name, username or email' })
+  @ApiQuery({ name: 'status', required: false, description: 'Filter by account status', enum: UserStatus })
+  @ApiOperation({ summary: 'List users (admin)' })
   @Get()
   @Permissions('read_users')
   findAll(
@@ -130,6 +144,7 @@ export class UserController {
   }
 
   // perfil de otro usuario (público, respeta su privacidad)
+  @ApiOperation({ summary: 'Public profile of a user (respects their privacy)' })
   @Get(':id')
   @Public()
   getPublicProfile(@Param('id', ParseIntPipe) id: number) {
@@ -137,6 +152,7 @@ export class UserController {
   }
 
   // suspender / reactivar
+  @ApiOperation({ summary: 'Suspend a user (admin)' })
   @Patch(':id/suspend')
   @Permissions('suspend_user')
   suspend(
@@ -146,6 +162,7 @@ export class UserController {
     return this.userService.setStatus(String(id), UserStatus.Suspended, req.user!);
   }
 
+  @ApiOperation({ summary: 'Reactivate a suspended user (admin)' })
   @Patch(':id/reactivate')
   @Permissions('suspend_user')
   reactivate(
@@ -156,6 +173,7 @@ export class UserController {
   }
 
   // asignar rol
+  @ApiOperation({ summary: 'Assign a role to a user (admin)' })
   @Patch(':id/role')
   @Permissions('assign_role')
   assignRole(
@@ -167,6 +185,7 @@ export class UserController {
   }
 
   // eliminar permanentemente
+  @ApiOperation({ summary: 'Delete a user permanently (admin)' })
   @Delete(':id')
   @Permissions('delete_user')
   remove(

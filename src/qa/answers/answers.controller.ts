@@ -10,6 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
@@ -21,12 +22,14 @@ import { AnswersService } from './answers.service';
 import { CreateAnswerDto } from './dto/create-answer.dto';
 import { UpdateAnswerDto } from './dto/update-answer.dto';
 
+@ApiTags('Answers')
 @Controller('answers')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class AnswersController {
   constructor(private readonly answersService: AnswersService) {}
 
   // (si responde el dueño sale con OWNER)
+  @ApiOperation({ summary: 'Answer a question (owner answers are marked OWNER)' })
   @Post()
   @Permissions('create_answer')
   create(
@@ -37,18 +40,21 @@ export class AnswersController {
   }
 
   // OJO: debe ir antes de @Get(':id')
+  @ApiOperation({ summary: 'Answers of a question' })
   @Get('question/:questionId')
   @Public()
   findByQuestion(@Param('questionId', ParseIntPipe) questionId: number) {
     return this.answersService.findByQuestion(questionId);
   }
 
+  @ApiOperation({ summary: 'Get an answer' })
   @Get(':id')
   @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.answersService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Edit my answer' })
   @Patch(':id')
   @Permissions('update_answer')
   update(
@@ -59,6 +65,7 @@ export class AnswersController {
     return this.answersService.update(id, updateAnswerDto, req.user!);
   }
 
+  @ApiOperation({ summary: 'Delete my answer' })
   @Delete(':id')
   @Permissions('delete_answer')
   remove(

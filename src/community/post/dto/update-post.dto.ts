@@ -1,4 +1,4 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { CreatePostDto } from './create-post.dto';
 
 // No se puede reasignar el dueño de un post al editarlo, por eso se excluye user_id.

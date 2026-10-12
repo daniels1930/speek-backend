@@ -11,6 +11,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
@@ -22,12 +23,14 @@ import { SavedCarsContext } from '../../entities/savedcars.entity';
 import { SavedCarsService } from './saved-cars.service';
 import { CreateSavedCarDto } from './dto/create-saved-car.dto';
 
+@ApiTags('Saved cars')
 @Controller('saved-cars')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class SavedCarsController {
   constructor(private readonly savedCarsService: SavedCarsService) {}
 
   // favoritos / Dream Garage / seguir: la lista es del usuario del token
+  @ApiOperation({ summary: 'Save a vehicle to favorites, Dream Garage or following' })
   @Post()
   @Permissions('save_car')
   create(
@@ -38,6 +41,7 @@ export class SavedCarsController {
   }
 
   // Todas las listas de todos los usuarios: solo el panel de administración
+  @ApiOperation({ summary: 'All saved lists of all users (admin)' })
   @Get()
   @Permissions('access_admin_panel')
   findAll() {
@@ -46,6 +50,9 @@ export class SavedCarsController {
 
   // OJO: las rutas fijas van antes de @Get(':id')
   // MIS listas. ej: /saved-cars/me?context=dream_garage
+  @ApiBearerAuth()
+  @ApiQuery({ name: 'context', required: false, description: 'Which list', enum: SavedCarsContext })
+  @ApiOperation({ summary: 'My saved lists' })
   @Get('me')
   findMine(
     @Req() req: AuthenticatedRequest,
@@ -57,6 +64,8 @@ export class SavedCarsController {
 
   // los favoritos se ven desde el perfil del usuario
   // ej: /saved-cars/user/2?context=dream_garage
+  @ApiQuery({ name: 'context', required: false, description: 'Which list', enum: SavedCarsContext })
+  @ApiOperation({ summary: 'Saved lists of a user' })
   @Get('user/:userId')
   @Public()
   findByUser(
@@ -69,6 +78,8 @@ export class SavedCarsController {
   }
 
   // seguidores de un vehículo. ej: /saved-cars/car/3?context=following
+  @ApiQuery({ name: 'context', required: false, description: 'Which list', enum: SavedCarsContext })
+  @ApiOperation({ summary: 'Users who saved or follow a vehicle' })
   @Get('car/:carId')
   @Public()
   findByCar(
@@ -79,6 +90,7 @@ export class SavedCarsController {
     return this.savedCarsService.findByCar(carId, context);
   }
 
+  @ApiOperation({ summary: 'Get a saved entry' })
   @Get(':id')
   @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
@@ -86,6 +98,7 @@ export class SavedCarsController {
   }
 
   // quitar de la lista (solo el dueño de la lista)
+  @ApiOperation({ summary: 'Remove a vehicle from my list' })
   @Delete(':id')
   @Permissions('save_car')
   remove(

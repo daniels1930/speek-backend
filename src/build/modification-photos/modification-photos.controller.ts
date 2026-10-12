@@ -10,6 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
@@ -21,6 +22,7 @@ import { ModificationPhotosService } from './modification-photos.service';
 import { CreateModificationPhotoDto } from './dto/create-modification-photo.dto';
 import { UpdateModificationPhotoDto } from './dto/update-modification-photo.dto';
 
+@ApiTags('Modification photos')
 @Controller('modification-photos')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class ModificationPhotosController {
@@ -29,6 +31,7 @@ export class ModificationPhotosController {
   ) {}
 
   // fotos de antes / después (solo el dueño)
+  @ApiOperation({ summary: 'Add a before/after photo to a modification (owner)' })
   @Post()
   @Permissions('manage_build')
   create(
@@ -41,6 +44,7 @@ export class ModificationPhotosController {
     );
   }
 
+  @ApiOperation({ summary: 'List all modification photos' })
   @Get()
   @Public()
   findAll() {
@@ -48,6 +52,7 @@ export class ModificationPhotosController {
   }
 
   // OJO: debe ir antes de @Get(':id')
+  @ApiOperation({ summary: 'Photos of a modification' })
   @Get('modification/:modificationId')
   @Public()
   findByModification(
@@ -56,12 +61,14 @@ export class ModificationPhotosController {
     return this.modificationPhotosService.findByModification(modificationId);
   }
 
+  @ApiOperation({ summary: 'Get a modification photo' })
   @Get(':id')
   @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.modificationPhotosService.findOne(id);
   }
 
+  @ApiOperation({ summary: 'Update a modification photo (owner)' })
   @Patch(':id')
   @Permissions('manage_build')
   update(
@@ -76,6 +83,7 @@ export class ModificationPhotosController {
     );
   }
 
+  @ApiOperation({ summary: 'Delete a modification photo (owner)' })
   @Delete(':id')
   @Permissions('manage_build')
   remove(
