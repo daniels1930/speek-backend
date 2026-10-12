@@ -180,7 +180,9 @@ describe('PostMediaService', () => {
       };
       const entitySaved = buildPostMedia({
         id: '77',
-        ...entityCreated,
+        media_url: entityCreated.media_url,
+        media_type: entityCreated.media_type,
+        post: buildPost({ id: '100' }),
       });
 
       mockPostMediaRepository.create.mockReturnValue(entityCreated);

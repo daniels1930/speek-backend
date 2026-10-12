@@ -195,7 +195,9 @@ describe('LikesService', () => {
         user: { id: '7' },
       };
       mockLikesRepository.create.mockReturnValue(entityCreated);
-      mockLikesRepository.save.mockResolvedValue(buildLike(entityCreated));
+      mockLikesRepository.save.mockResolvedValue(
+        buildLike({ post: mockPostObj, user: mockLikerUser }),
+      );
 
       mockPostRepository.findOneBy.mockResolvedValue(mockPostObj);
       mockUserRepository.findOneBy.mockResolvedValue(mockLikerUser);

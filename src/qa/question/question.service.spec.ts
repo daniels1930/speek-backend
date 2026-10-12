@@ -9,7 +9,6 @@ import { DataSource } from 'typeorm';
 
 import { Answers } from '../../entities/answers.entity';
 import { Car, CarType } from '../../entities/car.entity';
-import { ModificationCatalog } from '../../entities/modificationcatalog.entity';
 import {
   Modifications,
   ModificationStatus,
@@ -118,12 +117,11 @@ const buildModification = (
   car: null as any,
   modification_catalog: {
     id: '1',
+    code: 'COILOVERS',
     name: 'Suspensión',
     category: 'Chasis',
-    description: 'Suspensiones y coilovers',
     modifications: [],
-    products: [],
-  } as ModificationCatalog,
+  },
   product: null,
   photos: [],
   questions: [],
