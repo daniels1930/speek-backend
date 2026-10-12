@@ -10,10 +10,10 @@ export class SavedPost {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'user_id', type: 'bigint' })
   user_id: string;
 
-  @Column({ name: 'post_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'post_id', type: 'bigint' })
   post_id: string;
 
   @ManyToOne(() => User, (user) => user.saved_posts)

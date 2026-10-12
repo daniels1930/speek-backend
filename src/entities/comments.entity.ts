@@ -10,13 +10,13 @@ export class Comments {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'post_id', type: 'bigint', insert: false, update: false })
+  @Column({ name: 'post_id', type: 'bigint' })
   post_id: string;
 
-  @Column({ name: 'user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'user_id', type: 'bigint' })
   user_id: string;
 
-  @Column({ name: 'parent_comment_id', type: 'bigint', nullable: true, insert: false, update: false })
+  @Column({ name: 'parent_comment_id', type: 'bigint', nullable: true })
   parent_comment_id: string | null;
 
   @Column({ type: 'text' })

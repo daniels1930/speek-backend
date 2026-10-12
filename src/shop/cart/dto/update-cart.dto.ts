@@ -1,4 +1,8 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateCartDto } from './create-cart.dto';
+import { Allow } from 'class-validator';
+// When modifying a cart item only the quantity can change,
+// not the user or the product. That is why PartialType is not used.
 
-export class UpdateCartDto extends PartialType(CreateCartDto) {}
+export class UpdateCartDto {
+@Allow()
+quantity: number;
+}

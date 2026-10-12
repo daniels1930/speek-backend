@@ -1,34 +1,46 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Permissions } from '../../auth/decorators/permissions.decorator';
+import { Public } from '../../auth/decorators/public.decorator';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../auth/guards/permissions.guard';
 import { OrderItemsService } from './order-items.service';
 import { CreateOrderItemDto } from './dto/create-order-item.dto';
 import { UpdateOrderItemDto } from './dto/update-order-item.dto';
+import { ParseBigintPipe } from '../../community/common/parse-bigint.pipe';
 
+// Order item routes, all under /order-items.
+// Only the shop admin manages order items
 @Controller('order-items')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('manage_shop')
 export class OrderItemsController {
-  constructor(private readonly orderItemsService: OrderItemsService) {}
+  constructor(private readonly itemsService: OrderItemsService) {}
+
 
   @Post()
-  create(@Body() createOrderItemDto: CreateOrderItemDto) {
-    return this.orderItemsService.create(createOrderItemDto);
+  create(@Body() dto: CreateOrderItemDto) {
+    return this.itemsService.create(dto);
   }
+
 
   @Get()
-  findAll() {
-    return this.orderItemsService.findAll();
+  findAll(@Query('order_id') orderId?: string) {
+    return this.itemsService.findAll(orderId);
   }
 
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.orderItemsService.findOne(+id);
+  findOne(@Param('id', ParseBigintPipe) id: string) {
+    return this.itemsService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateOrderItemDto: UpdateOrderItemDto) {
-    return this.orderItemsService.update(+id, updateOrderItemDto);
+  update(@Param('id', ParseBigintPipe) id: string, @Body() dto: UpdateOrderItemDto) {
+    return this.itemsService.update(id, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.orderItemsService.remove(+id);
+  remove(@Param('id', ParseBigintPipe) id: string) {
+    return this.itemsService.remove(id);
   }
 }

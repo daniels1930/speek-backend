@@ -9,10 +9,10 @@ export class Followers {
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone', default: () => 'now()' })
   created_at: Date;
 
-  @Column({ name: 'follower_user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'follower_user_id', type: 'bigint', insert: false, update: false })
   follower_user_id: string;
 
-  @Column({ name: 'followed_user_id', type: 'uuid', insert: false, update: false })
+  @Column({ name: 'followed_user_id', type: 'bigint', insert: false, update: false })
   followed_user_id: string;
 
   @ManyToOne(() => User, (user) => user.following)
