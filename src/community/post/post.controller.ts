@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post as HttpPost, Req, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, Patch, Post as HttpPost, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -8,6 +8,7 @@ import type { AuthenticatedRequest } from '../../auth/interfaces/authenticated-r
 import { ParseBigintPipe } from '../common/parse-bigint.pipe';
 import { PostService } from './post.service';
 import { CreatePostDto } from './dto/create-post.dto';
+import { FeedQueryDto } from './dto/feed-query.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 
 // Leer es público (un visitante ve una muestra); publicar e interactuar pide cuenta
@@ -33,6 +34,14 @@ export class PostController {
   }
 
   // OJO: las rutas fijas van antes de @Get(':id')
+  // feed paginado de la comunidad (requiere token)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Paginated feed with likes and comments count (requires token)' })
+  @Get('feed')
+  findFeed(@Query() query: FeedQueryDto, @Req() req: AuthenticatedRequest) {
+    return this.postService.findFeed(query.page ?? 1, query.limit ?? 10, req.user!.id);
+  }
+
   // posts de un vehículo
   @ApiOperation({ summary: 'Posts of a vehicle' })
   @Get('car/:carId')
