@@ -1,7 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { IsNull, Not } from 'typeorm';
+import { In, IsNull, Not } from 'typeorm';
 
 import { Car, CarType } from '../../entities/car.entity';
 import { Comments } from '../../entities/comments.entity';
@@ -124,6 +124,7 @@ describe('PostService', () => {
     create: jest.fn(),
     save: jest.fn(),
     find: jest.fn(),
+    findAndCount: jest.fn(),
     findOne: jest.fn(),
     update: jest.fn(),
     manager: {
@@ -153,6 +154,14 @@ describe('PostService', () => {
     existsBy: jest.fn(),
   };
 
+  const mockLikesRepository = {
+    find: jest.fn(),
+  };
+
+  const mockCommentsRepository = {
+    find: jest.fn(),
+  };
+
   const originalEnv = process.env;
 
   beforeEach(async () => {
@@ -170,6 +179,8 @@ describe('PostService', () => {
           provide: getRepositoryToken(GroupMembers),
           useValue: mockGroupMembersRepository,
         },
+        { provide: getRepositoryToken(Likes), useValue: mockLikesRepository },
+        { provide: getRepositoryToken(Comments), useValue: mockCommentsRepository },
       ],
     }).compile();
 
@@ -376,6 +387,97 @@ describe('PostService', () => {
         order: { created_at: 'DESC' },
       });
       expect(result).toEqual(mockPosts);
+    });
+  });
+
+  describe('findFeed', () => {
+    it('should return the requested page with likes, comments and pagination info', async () => {
+      // ARRANGE
+      const posts = [buildPost({ id: '1' }), buildPost({ id: '2' })];
+      mockPostRepository.findAndCount.mockResolvedValue([posts, 25]);
+      mockLikesRepository.find.mockResolvedValue([
+        { post_id: '1', user_id: '7' },
+        { post_id: '1', user_id: '8' },
+        { post_id: '2', user_id: '8' },
+      ]);
+      mockCommentsRepository.find.mockResolvedValue([{ post_id: '2' }]);
+
+      // ACT
+      const result = await service.findFeed(2, 10, '7');
+
+      // ASSERT
+      // 1. Pidió la página 2: se salta los primeros 10 y trae 10, del más nuevo al más viejo
+      expect(mockPostRepository.findAndCount).toHaveBeenCalledWith({
+        relations: { user: true, car: true, group: true, media: true },
+        order: { created_at: 'DESC', id: 'DESC' },
+        skip: 10,
+        take: 10,
+      });
+      // 2. Los likes y comentarios se buscan solo para los posts de esta página
+      expect(mockLikesRepository.find).toHaveBeenCalledWith({
+        where: { post_id: In(['1', '2']) },
+        select: { post_id: true, user_id: true },
+      });
+      expect(mockCommentsRepository.find).toHaveBeenCalledWith({
+        where: { post_id: In(['1', '2']) },
+        select: { post_id: true },
+      });
+      // 3. Cada post trae sus conteos y si el usuario 7 le dio like
+      expect(result.data[0]).toMatchObject({
+        id: '1',
+        likes_count: 2,
+        comments_count: 0,
+        liked_by_me: true,
+      });
+      expect(result.data[1]).toMatchObject({
+        id: '2',
+        likes_count: 1,
+        comments_count: 1,
+        liked_by_me: false,
+      });
+      // 4. 25 posts de a 10 -> 3 páginas, y después de la 2 hay más
+      expect(result.meta).toEqual({
+        page: 2,
+        limit: 10,
+        total: 25,
+        total_pages: 3,
+        has_next_page: true,
+      });
+    });
+
+    it('should say there is no next page on the last page', async () => {
+      // ARRANGE
+      mockPostRepository.findAndCount.mockResolvedValue([[buildPost({ id: '21' })], 21]);
+      mockLikesRepository.find.mockResolvedValue([]);
+      mockCommentsRepository.find.mockResolvedValue([]);
+
+      // ACT
+      const result = await service.findFeed(3, 10, '7');
+
+      // ASSERT
+      expect(result.meta).toEqual({
+        page: 3,
+        limit: 10,
+        total: 21,
+        total_pages: 3,
+        has_next_page: false,
+      });
+    });
+
+    it('should not query likes or comments when the page is empty', async () => {
+      // ARRANGE
+      mockPostRepository.findAndCount.mockResolvedValue([[], 0]);
+
+      // ACT
+      const result = await service.findFeed(1, 10, '7');
+
+      // ASSERT
+      expect(mockLikesRepository.find).not.toHaveBeenCalled();
+      expect(mockCommentsRepository.find).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        data: [],
+        meta: { page: 1, limit: 10, total: 0, total_pages: 0, has_next_page: false },
+      });
     });
   });
 

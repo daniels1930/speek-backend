@@ -6403,6 +6403,101 @@
           }
         },
         {
+          "name": "USER: Feed paginado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER: Feed paginado → 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae la info de paginación', () => pm.expect(json.meta).to.include.keys('page', 'limit', 'total', 'total_pages', 'has_next_page'));",
+                  "pm.test('no trae más posts que el limit', () => pm.expect(json.data.length).to.be.at.most(json.meta.limit));",
+                  "pm.test('cada post trae likes, comentarios y liked_by_me', () => json.data.forEach(p => pm.expect(p).to.include.keys('likes_count', 'comments_count', 'liked_by_me')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/post/feed?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "post",
+                "feed"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Authorization → Type: Bearer Token → Token: {{tokenUser}}\n(ya viene puesto; el valor se llena solo al correr \"SIN TOKEN: Login USER\" (carpeta 00) - juanes_z, rol user)\npage y limit son opcionales (por defecto 1 y 10; limit máximo 50)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "SIN TOKEN: Feed paginado (no permitido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SIN TOKEN: Feed paginado (no permitido) → 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/post/feed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "post",
+                "feed"
+              ]
+            },
+            "description": "Authorization → Type: No Auth (esta petición se hace SIN token)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "SIN TOKEN: Publicaciones del vehículo",
           "event": [
             {

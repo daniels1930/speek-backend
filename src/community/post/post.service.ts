@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Not, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { Car, Comments, Group, GroupMembers, Likes, Post, PostMedia, SavedPost, User } from '../../entities';
 import { assertGroupMember } from '../common/assert-group-member';
 import { assertUserExists } from '../common/assert-user-exists';
@@ -20,6 +20,10 @@ export class PostService {
     private readonly groupRepository: Repository<Group>,
     @InjectRepository(GroupMembers)
     private readonly groupMembersRepository: Repository<GroupMembers>,
+    @InjectRepository(Likes)
+    private readonly likesRepository: Repository<Likes>,
+    @InjectRepository(Comments)
+    private readonly commentsRepository: Repository<Comments>,
   ) {}
 
   // el vehículo debe existir y ser del autor del post.
@@ -69,6 +73,46 @@ export class PostService {
       relations: { user: true, car: true, group: true, media: true },
       order: { created_at: 'DESC' },
     });
+  }
+
+  // feed paginado: publicaciones recientes con el conteo de likes y comentarios,
+  // y si el usuario ya le dio like (para pintar el corazón en el frontend)
+  async findFeed(page: number, limit: number, userId: string) {
+    const [posts, total] = await this.postRepository.findAndCount({
+      relations: { user: true, car: true, group: true, media: true },
+      // el id desempata posts con la misma fecha, para que no se repitan entre páginas
+      order: { created_at: 'DESC', id: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    // likes y comentarios solo de los posts de esta página (dos consultas en total)
+    const postIds = posts.map((post) => post.id);
+    const [likes, comments] = postIds.length
+      ? await Promise.all([
+          this.likesRepository.find({
+            where: { post_id: In(postIds) },
+            select: { post_id: true, user_id: true },
+          }),
+          this.commentsRepository.find({
+            where: { post_id: In(postIds) },
+            select: { post_id: true },
+          }),
+        ])
+      : [[], []];
+
+    const data = posts.map((post) => ({
+      ...post,
+      likes_count: likes.filter((like) => like.post_id === post.id).length,
+      comments_count: comments.filter((comment) => comment.post_id === post.id).length,
+      liked_by_me: likes.some((like) => like.post_id === post.id && like.user_id === userId),
+    }));
+
+    const totalPages = Math.ceil(total / limit);
+    return {
+      data,
+      meta: { page, limit, total, total_pages: totalPages, has_next_page: page < totalPages },
+    };
   }
 
   // publicaciones de un vehículo (pestaña Posts de su perfil).
