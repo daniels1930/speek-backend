@@ -7,6 +7,7 @@ import type { StringValue } from 'ms';
 
 import { Car } from '../entities/car.entity';
 import { User } from '../entities/user.entity';
+import { MailModule } from '../mail/mail.module';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -22,6 +23,7 @@ import { UserModule } from './user/user.module';
     PermissionsModule,
     RolePermissionsModule,
     UserModule,
+    MailModule,
     TypeOrmModule.forFeature([User, Car]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     // registerAsync: espera a que ConfigModule cargue el .env antes de leer JWT_SECRET

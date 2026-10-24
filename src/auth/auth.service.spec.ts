@@ -16,6 +16,7 @@ import { Permissions } from '../entities/permissions.entity';
 import { RolePermissions } from '../entities/rolepermissions.entity';
 import { Roles } from '../entities/roles.entity';
 import { User, UserStatus } from '../entities/user.entity';
+import { MailService } from '../mail/mail.service';
 
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -151,6 +152,9 @@ describe('AuthService', () => {
   const mockCarRepository = {
     count: jest.fn(),
   };
+  const mockMailService = {
+    sendPasswordResetEmail: jest.fn(),
+  };
 
   beforeEach(async () => {
     // Cleanup mocks
@@ -163,6 +167,7 @@ describe('AuthService', () => {
         { provide: UserService, useValue: mockUserService }, // Mock del userService
         { provide: JwtService, useValue: mockJwtService }, // Mock del jwtService
         { provide: ConfigService, useValue: mockConfigService }, // Mock del configService
+        { provide: MailService, useValue: mockMailService }, // Mock del mailService (no envía correos de verdad)
         { provide: getRepositoryToken(User), useValue: mockUserRepository }, // Mock del repositorio de User
         { provide: getRepositoryToken(Car), useValue: mockCarRepository }, // Mock del repositorio de Car
       ],
@@ -407,9 +412,19 @@ describe('AuthService', () => {
     const genericMessage =
       'If the email exists, we will send password recovery instructions';
 
+    // Variables de entorno simuladas: cada prueba elige el NODE_ENV
+    const mockEnv = (nodeEnv: string) => {
+      const env: Record<string, string> = {
+        NODE_ENV: nodeEnv,
+        PUBLIC_APP_URL: 'https://speek.app/',
+      };
+      mockConfigService.get.mockImplementation((key: string) => env[key]);
+    };
+
     beforeEach(() => {
       // Fecha fija para poder verificar el vencimiento exacto del token
       jest.useFakeTimers({ now: FIXED_NOW, doNotFake: ['nextTick'] });
+      mockMailService.sendPasswordResetEmail.mockResolvedValue(true);
     });
 
     afterEach(() => {
@@ -422,16 +437,16 @@ describe('AuthService', () => {
         buildUser({ id: '7', status: UserStatus.Active }),
       );
       (randomBytes as jest.Mock).mockReturnValueOnce(Buffer.alloc(32, 0xab));
-      mockConfigService.get.mockReturnValue('development');
+      mockEnv('development');
 
       // ACT
       const result = await service.forgotPassword({ email: 'Juan@Mail.COM' });
 
       // ASSERT
-      // 1. Buscó el correo en minúsculas y pidió el status a propósito
+      // 1. Buscó el correo en minúsculas y pidió el email y el status a propósito
       expect(mockUserRepository.findOne).toHaveBeenCalledWith({
         where: { email: 'juan@mail.com' },
-        select: { id: true, status: true },
+        select: { id: true, email: true, status: true },
       });
       // 2. Generó 32 bytes aleatorios
       expect(randomBytes).toHaveBeenCalledWith(32);
@@ -448,11 +463,28 @@ describe('AuthService', () => {
       });
     });
 
+    it('should email the reset link to the user', async () => {
+      // ARRANGE
+      mockUserRepository.findOne.mockResolvedValue(buildUser({ id: '7' }));
+      (randomBytes as jest.Mock).mockReturnValueOnce(Buffer.alloc(32, 0xab));
+      mockEnv('production');
+
+      // ACT
+      await service.forgotPassword({ email: 'juan@mail.com' });
+
+      // ASSERT
+      // El link usa PUBLIC_APP_URL sin la barra final y lleva el token sin hashear
+      expect(mockMailService.sendPasswordResetEmail).toHaveBeenCalledWith(
+        'juan@mail.com',
+        `https://speek.app/reset-password?token=${RESET_TOKEN}`,
+      );
+    });
+
     it('should not return the token in production', async () => {
       // ARRANGE
       mockUserRepository.findOne.mockResolvedValue(buildUser({ id: '7' }));
       (randomBytes as jest.Mock).mockReturnValueOnce(Buffer.alloc(32, 0xab));
-      mockConfigService.get.mockReturnValue('production');
+      mockEnv('production');
 
       // ACT
       const result = await service.forgotPassword({ email: 'juan@mail.com' });
@@ -461,6 +493,21 @@ describe('AuthService', () => {
       expect(mockUserRepository.update).toHaveBeenCalled();
       expect(result).toEqual({ message: genericMessage });
       expect(result).not.toHaveProperty('reset_token');
+    });
+
+    it('should return the same message when the email could not be sent', async () => {
+      // ARRANGE
+      mockUserRepository.findOne.mockResolvedValue(buildUser({ id: '7' }));
+      (randomBytes as jest.Mock).mockReturnValueOnce(Buffer.alloc(32, 0xab));
+      mockEnv('production');
+      mockMailService.sendPasswordResetEmail.mockResolvedValue(false);
+
+      // ACT
+      const result = await service.forgotPassword({ email: 'juan@mail.com' });
+
+      // ASSERT
+      // El fallo del correo no se le muestra al usuario (queda en el log del MailService)
+      expect(result).toEqual({ message: genericMessage });
     });
 
     it('should return the same message and do nothing when the email does not exist', async () => {
@@ -475,6 +522,7 @@ describe('AuthService', () => {
       expect(result).toEqual({ message: genericMessage });
       expect(randomBytes).not.toHaveBeenCalled();
       expect(mockUserRepository.update).not.toHaveBeenCalled();
+      expect(mockMailService.sendPasswordResetEmail).not.toHaveBeenCalled();
     });
 
     it('should return the same message and do nothing when the account is not active', async () => {

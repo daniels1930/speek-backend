@@ -13,6 +13,7 @@ import { MoreThan, Repository } from 'typeorm';
 
 import { Car } from '../entities/car.entity';
 import { User, UserStatus } from '../entities/user.entity';
+import { MailService } from '../mail/mail.service';
 
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -30,6 +31,7 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     @InjectRepository(Car)
@@ -109,15 +111,15 @@ export class AuthService {
     return { message: 'Signed out successfully' };
   }
 
-  // generar el token de recuperación. Se guarda solo su hash (si roban la BD,
-  // no sirve) y vence en 15 minutos. La respuesta es la misma exista o no el correo
+  // generar el token de recuperación y enviarlo por correo. Se guarda solo su hash
+  // (si roban la BD, no sirve) y vence en 15 minutos. La respuesta es la misma exista o no el correo
   async forgotPassword(dto: ForgotPasswordDto) {
     const message =
       'If the email exists, we will send password recovery instructions';
     // status tiene select: false -> se pide a propósito
     const user = await this.userRepository.findOne({
       where: { email: dto.email.toLowerCase() },
-      select: { id: true, status: true },
+      select: { id: true, email: true, status: true },
     });
     if (!user || user.status !== UserStatus.Active) {
       return { message };
@@ -131,8 +133,16 @@ export class AuthService {
       ),
     });
 
-    // En producción el token se manda por correo. Como no hay servicio de correo,
-    // en desarrollo se devuelve en la respuesta para poder probar el flujo en Postman
+    // el link lleva a la página del frontend donde se escribe la nueva contraseña
+    const appUrl = (
+      this.configService.get<string>('PUBLIC_APP_URL') ?? 'http://localhost:3000'
+    ).replace(/\/$/, '');
+    await this.mailService.sendPasswordResetEmail(
+      user.email,
+      `${appUrl}/reset-password?token=${token}`,
+    );
+
+    // fuera de producción el token también se devuelve, para poder probar el flujo en Postman
     const isProduction =
       this.configService.get<string>('NODE_ENV') === 'production';
     return isProduction ? { message } : { message, reset_token: token };
