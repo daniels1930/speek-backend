@@ -1,4 +1,5 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { AnswerLikes } from './answerlikes.entity';
 import { Question } from './question.entity';
 import { User } from './user.entity';
 
@@ -19,6 +20,10 @@ export class Answers {
   @Column({ name: 'answer_text', type: 'text' })
   answer_text: string;
 
+  // respuesta a otra respuesta (un solo nivel); null = respuesta directa a la pregunta
+  @Column({ name: 'parent_id', type: 'bigint', nullable: true })
+  parent_id: string | null;
+
   @ManyToOne(() => Question, (question) => question.answers)
   @JoinColumn({ name: 'question_id' })
   question: Question;
@@ -26,4 +31,7 @@ export class Answers {
   @ManyToOne(() => User, (user) => user.answers)
   @JoinColumn({ name: 'user_id' })
   user: User;
+
+  @OneToMany(() => AnswerLikes, (like) => like.answer)
+  likes: AnswerLikes[];
 }

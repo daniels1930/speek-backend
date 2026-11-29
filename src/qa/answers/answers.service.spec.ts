@@ -1,7 +1,12 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
+import { AnswerLikes } from '../../entities/answerlikes.entity';
 import { Answers } from '../../entities/answers.entity';
 import { Car, CarType } from '../../entities/car.entity';
 import { Question } from '../../entities/question.entity';
@@ -111,6 +116,8 @@ const buildAnswer = (overrides: Partial<Answers> = {}): Answers => ({
   question_id: '100',
   user_id: '2',
   answer_text: 'Recomiendo 10W-60 si vas a circuito.',
+  parent_id: null,
+  likes: [],
   question: buildQuestion(),
   user: buildUser({ id: '2', username: 'mechanic2' }),
   ...overrides,
@@ -126,6 +133,15 @@ describe('AnswersService', () => {
     findOne: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    findOneBy: jest.fn(),
+  };
+
+  const mockAnswerLikesRepository = {
+    findOneBy: jest.fn(),
+    create: jest.fn(),
+    save: jest.fn(),
+    delete: jest.fn(),
+    countBy: jest.fn(),
   };
 
   const mockQuestionRepository = {
@@ -149,6 +165,10 @@ describe('AnswersService', () => {
           useValue: mockQuestionRepository,
         },
         { provide: getRepositoryToken(User), useValue: mockUserRepository },
+        {
+          provide: getRepositoryToken(AnswerLikes),
+          useValue: mockAnswerLikesRepository,
+        },
       ],
     }).compile();
 
@@ -193,6 +213,7 @@ describe('AnswersService', () => {
 
       const entityCreated = {
         answer_text: 'Usa 10W-60',
+        parent_id: null,
         question: mockQuestion,
         user: currentUser,
       };
@@ -222,12 +243,15 @@ describe('AnswersService', () => {
       expect(mockAnswersRepository.save).toHaveBeenCalledWith(entityCreated);
       expect(mockAnswersRepository.findOne).toHaveBeenCalledWith({
         where: { id: '88' },
-        relations: { user: true, question: { car: true } },
+        relations: { user: true, likes: true, question: { car: true } },
       });
       expect(result).toEqual({
         ...entitySaved,
         is_owner: false,
         label: null,
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
     });
 
@@ -273,6 +297,9 @@ describe('AnswersService', () => {
         ...entitySaved,
         is_owner: true,
         label: 'OWNER',
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
     });
   });
@@ -322,7 +349,7 @@ describe('AnswersService', () => {
       // ASSERT
       expect(mockAnswersRepository.find).toHaveBeenCalledWith({
         where: { question: { id: '42' } },
-        relations: { user: true },
+        relations: { user: true, likes: true },
         order: { created_at: 'ASC' },
       });
       expect(results).toHaveLength(2);
@@ -330,11 +357,17 @@ describe('AnswersService', () => {
         ...answerFromThirdParty,
         is_owner: false,
         label: null,
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
       expect(results[1]).toEqual({
         ...answerFromOwner,
         is_owner: true,
         label: 'OWNER',
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
     });
   });
@@ -350,7 +383,7 @@ describe('AnswersService', () => {
       );
       expect(mockAnswersRepository.findOne).toHaveBeenCalledWith({
         where: { id: '55' },
-        relations: { user: true, question: { car: true } },
+        relations: { user: true, likes: true, question: { car: true } },
       });
     });
 
@@ -375,6 +408,9 @@ describe('AnswersService', () => {
         ...mockAnswer,
         is_owner: false,
         label: null,
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
     });
 
@@ -398,6 +434,9 @@ describe('AnswersService', () => {
         ...mockAnswer,
         is_owner: true,
         label: 'OWNER',
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
     });
   });
@@ -466,6 +505,9 @@ describe('AnswersService', () => {
         ...updatedAnswer,
         is_owner: false,
         label: null,
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
     });
 
@@ -486,6 +528,9 @@ describe('AnswersService', () => {
         ...existingAnswer,
         is_owner: false,
         label: null,
+        likes: undefined,
+        likes_count: 0,
+        liked_by: [],
       });
     });
   });
@@ -581,6 +626,93 @@ describe('AnswersService', () => {
       // ASSERT
       expect(mockAnswersRepository.delete).toHaveBeenCalledWith(88);
       expect(result).toEqual({ id: 88 });
+    });
+  });
+
+  describe('replies', () => {
+    it('should hang a reply to a nested answer from the same root answer', async () => {
+      // ARRANGE: la pregunta 100 y una respuesta 501 que ya responde a la 500
+      const question = buildQuestion({ id: '100' });
+      mockQuestionRepository.findOne.mockResolvedValue(question);
+      mockAnswersRepository.findOneBy.mockResolvedValue(
+        buildAnswer({ id: '501', question_id: '100', parent_id: '500' }),
+      );
+      mockAnswersRepository.create.mockImplementation((data) => data);
+      mockAnswersRepository.save.mockResolvedValue({ id: '502' });
+      mockAnswersRepository.findOne.mockResolvedValue(
+        buildAnswer({ id: '502', parent_id: '500', question }),
+      );
+
+      // ACT
+      await service.create(
+        { questionId: 100, answerText: 'Same here', parentId: 501 },
+        buildUser({ id: '3' }),
+      );
+
+      // ASSERT: queda colgada de la 500, no de la 501
+      expect(mockAnswersRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ parent_id: '500' }),
+      );
+    });
+
+    it('should reject a reply to an answer of another question', async () => {
+      mockQuestionRepository.findOne.mockResolvedValue(
+        buildQuestion({ id: '100' }),
+      );
+      mockAnswersRepository.findOneBy.mockResolvedValue(
+        buildAnswer({ id: '900', question_id: '999' }),
+      );
+
+      await expect(
+        service.create(
+          { questionId: 100, answerText: 'Hi', parentId: 900 },
+          buildUser({ id: '3' }),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockAnswersRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('likes', () => {
+    it('should like an answer once and return the new count', async () => {
+      mockAnswersRepository.findOne.mockResolvedValue(
+        buildAnswer({ id: '88' }),
+      );
+      mockAnswerLikesRepository.findOneBy.mockResolvedValue(null);
+      mockAnswerLikesRepository.create.mockImplementation((data) => data);
+      mockAnswerLikesRepository.countBy.mockResolvedValue(1);
+
+      const result = await service.like(88, buildUser({ id: '3' }));
+
+      expect(mockAnswerLikesRepository.save).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ answer_id: '88', liked: true, likes_count: 1 });
+    });
+
+    it('should not save a second like from the same user', async () => {
+      mockAnswersRepository.findOne.mockResolvedValue(
+        buildAnswer({ id: '88' }),
+      );
+      mockAnswerLikesRepository.findOneBy.mockResolvedValue({ id: '1' });
+      mockAnswerLikesRepository.countBy.mockResolvedValue(1);
+
+      await service.like(88, buildUser({ id: '3' }));
+
+      expect(mockAnswerLikesRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should remove my like and return the new count', async () => {
+      mockAnswersRepository.findOne.mockResolvedValue(
+        buildAnswer({ id: '88' }),
+      );
+      mockAnswerLikesRepository.countBy.mockResolvedValue(0);
+
+      const result = await service.unlike(88, buildUser({ id: '3' }));
+
+      expect(mockAnswerLikesRepository.delete).toHaveBeenCalledWith({
+        answer_id: '88',
+        user_id: '3',
+      });
+      expect(result).toEqual({ answer_id: '88', liked: false, likes_count: 0 });
     });
   });
 });

@@ -1,7 +1,13 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
+import { AnswerLikes } from '../../entities/answerlikes.entity';
 import { Answers } from '../../entities/answers.entity';
 import { Question } from '../../entities/question.entity';
 import { User } from '../../entities/user.entity';
@@ -19,6 +25,8 @@ export class AnswersService {
     private readonly questionRepository: Repository<Question>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectRepository(AnswerLikes)
+    private readonly answerLikesRepository: Repository<AnswerLikes>,
   ) {}
 
   // Busca la pregunta con su vehículo (para saber quién es el dueño); 404 si no existe
@@ -35,14 +43,33 @@ export class AnswersService {
   }
 
   // responder una pregunta (cualquier usuario registrado).
-  // La respuesta sale con la etiqueta OWNER si la escribe el dueño del vehículo
+  // La respuesta sale con la etiqueta OWNER si la escribe el dueño del vehículo.
+  // Con parentId es la respuesta a otra respuesta: un solo nivel (si responden a una
+  // respuesta anidada, queda colgada de la misma respuesta principal)
   async create(createAnswerDto: CreateAnswerDto, currentUser: User) {
     const question = await this.findQuestion(createAnswerDto.questionId);
     const user = currentUser; // quién responde sale del token
 
+    let parentId: string | null = null;
+    if (createAnswerDto.parentId) {
+      const parent = await this.answersRepository.findOneBy({
+        id: String(createAnswerDto.parentId),
+      });
+      if (!parent) {
+        throw new NotFoundException('Answer to reply not found');
+      }
+      if (parent.question_id !== question.id) {
+        throw new BadRequestException(
+          'The answer to reply does not belong to this question',
+        );
+      }
+      parentId = parent.parent_id ?? parent.id;
+    }
+
     // question_id y user_id son insert:false -> se asignan con el objeto
     const newAnswer = this.answersRepository.create({
       answer_text: createAnswerDto.answerText,
+      parent_id: parentId,
       question,
       user,
     });
@@ -56,7 +83,7 @@ export class AnswersService {
 
     const answers = await this.answersRepository.find({
       where: { question: { id: String(questionId) } },
-      relations: { user: true },
+      relations: { user: true, likes: true },
       order: { created_at: 'ASC' },
     });
     return answers.map((answer) =>
@@ -64,14 +91,20 @@ export class AnswersService {
     );
   }
 
-  async findOne(id: number) {
+  // la respuesta con su pregunta (y el vehículo de la pregunta)
+  private async findAnswer(id: number) {
     const answer = await this.answersRepository.findOne({
       where: { id: String(id) },
-      relations: { user: true, question: { car: true } },
+      relations: { user: true, likes: true, question: { car: true } },
     });
     if (!answer) {
       throw new NotFoundException(`Answer with id ${id} not found`);
     }
+    return answer;
+  }
+
+  async findOne(id: number) {
+    const answer = await this.findAnswer(id);
     return withOwnerLabel(answer, answer.question.car.user_id);
   }
 
@@ -96,6 +129,7 @@ export class AnswersService {
     return this.findOne(id);
   }
 
+  // Borra la respuesta y las que le respondieron (los likes se van solos con el FK)
   async remove(id: number, currentUser: User) {
     const answer = await this.findOne(id);
     if (
@@ -107,7 +141,44 @@ export class AnswersService {
       throw new ForbiddenException('Only the owner can perform this action');
     }
 
+    // primero las respuestas que cuelgan de esta (si no, quedarían sueltas)
+    await this.answersRepository.delete({ parent_id: String(id) });
     await this.answersRepository.delete(id);
     return { id };
+  }
+
+  // Dar like a una respuesta (si ya lo tenía, no pasa nada)
+  async like(id: number, currentUser: User) {
+    await this.findAnswer(id);
+    const exists = await this.answerLikesRepository.findOneBy({
+      answer_id: String(id),
+      user_id: currentUser.id,
+    });
+    if (!exists) {
+      await this.answerLikesRepository.save(
+        this.answerLikesRepository.create({
+          answer: { id: String(id) },
+          user: { id: currentUser.id },
+        }),
+      );
+    }
+    return this.likeSummary(id, true);
+  }
+
+  // Quitar el like
+  async unlike(id: number, currentUser: User) {
+    await this.findAnswer(id);
+    await this.answerLikesRepository.delete({
+      answer_id: String(id),
+      user_id: currentUser.id,
+    });
+    return this.likeSummary(id, false);
+  }
+
+  private async likeSummary(id: number, liked: boolean) {
+    const likesCount = await this.answerLikesRepository.countBy({
+      answer_id: String(id),
+    });
+    return { answer_id: String(id), liked, likes_count: likesCount };
   }
 }

@@ -74,4 +74,25 @@ export class AnswersController {
   ) {
     return this.answersService.remove(id, req.user!);
   }
+
+  // like a una respuesta (mismo permiso que dar like a una publicación)
+  @ApiOperation({ summary: 'Like an answer' })
+  @Post(':id/like')
+  @Permissions('like_post')
+  like(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.answersService.like(id, req.user!);
+  }
+
+  @ApiOperation({ summary: 'Remove my like from an answer' })
+  @Delete(':id/like')
+  @Permissions('like_post')
+  unlike(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.answersService.unlike(id, req.user!);
+  }
 }

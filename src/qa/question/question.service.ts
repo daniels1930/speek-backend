@@ -126,7 +126,7 @@ export class QuestionService {
         car: true,
         from_user: true,
         modification: { modification_catalog: true },
-        answers: { user: true },
+        answers: { user: true, likes: true },
       },
       order: { created_at: 'DESC', answers: { created_at: 'ASC' } },
     });
@@ -140,7 +140,7 @@ export class QuestionService {
         car: true,
         from_user: true,
         modification: { modification_catalog: true },
-        answers: { user: true },
+        answers: { user: true, likes: true },
       },
       order: { answers: { created_at: 'ASC' } },
     });
