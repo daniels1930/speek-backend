@@ -1,3 +1,4 @@
+export * from './answerlikes.entity';
 export * from './answers.entity';
 export * from './car.entity';
 export * from './carphotos.entity';

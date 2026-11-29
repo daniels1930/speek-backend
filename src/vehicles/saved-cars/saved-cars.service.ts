@@ -66,10 +66,35 @@ export class SavedCarsService {
       where.context = context;
     }
 
-    return await this.savedCarsRepository.find({
+    const savedCars = await this.savedCarsRepository.find({
       where,
-      relations: { car: true },
+      relations: { car: { user: true, modifications: true, saved_cars: true } },
       order: { created_at: 'DESC' },
+    });
+
+    // Para las tarjetas del Dream Garage: el dueño de cada vehículo, cuántas mejoras
+    // tiene y en cuántos Dream Garage está (sin mandar las listas completas)
+    return savedCars.map((savedCar) => {
+      const { modifications, saved_cars, user, ...car } = savedCar.car;
+      return {
+        ...savedCar,
+        car: {
+          ...car,
+          user: {
+            id: user.id,
+            name: user.name,
+            username: user.username,
+            picture: user.picture,
+          },
+          mods_count: modifications.length,
+          installed_count: modifications.filter(
+            (modification) => modification.status === 'installed',
+          ).length,
+          dream_count: saved_cars.filter(
+            (saved) => saved.context === SavedCarsContext.DreamGarage,
+          ).length,
+        },
+      };
     });
   }
 

@@ -90,6 +90,12 @@ Después carga las fotos reales y los builds de ejemplo (vehículos, mejoras ins
 docker compose exec -T db psql -U postgres -d supercoderosos_db < db/scripts/garage-demo.sql
 ```
 
+Y los del Dream Garage y las preguntas de los vehículos (también se puede correr varias veces):
+
+```bash
+docker compose exec -T db psql -U postgres -d supercoderosos_db < db/scripts/community-demo.sql
+```
+
 La API queda en `http://localhost:3000` y su documentación en `http://localhost:3000/docs`.
 
 ## 3. Usuarios de prueba (seed)

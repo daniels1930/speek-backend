@@ -1,6 +1,7 @@
 import {
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsPositive,
   IsString,
   MaxLength,
@@ -17,4 +18,10 @@ export class CreateAnswerDto {
   @IsNotEmpty({ message: 'The answer is required' })
   @MaxLength(2000, { message: 'The answer cannot exceed 2000 characters' })
   answerText: string;
+
+  // opcional: responder a otra respuesta de la misma pregunta
+  @IsOptional()
+  @IsInt({ message: 'The parent answer id must be an integer' })
+  @IsPositive({ message: 'The parent answer id must be a positive number' })
+  parentId?: number;
 }

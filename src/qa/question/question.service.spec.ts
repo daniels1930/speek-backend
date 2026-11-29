@@ -149,6 +149,8 @@ const buildAnswer = (overrides: Partial<Answers> = {}): Answers => ({
   question_id: '100',
   user_id: '15',
   answer_text: 'Llevo 8k adelante y 6k atrás, va perfecto en calle.',
+  parent_id: null,
+  likes: [],
   question: null as any,
   user: buildUser({ id: '15', username: 'car_owner' }),
   ...overrides,
@@ -357,7 +359,7 @@ describe('QuestionService', () => {
           car: true,
           from_user: true,
           modification: { modification_catalog: true },
-          answers: { user: true },
+          answers: { user: true, likes: true },
         },
         order: { answers: { created_at: 'ASC' } },
       });
@@ -566,14 +568,28 @@ describe('QuestionService', () => {
           car: true,
           from_user: true,
           modification: { modification_catalog: true },
-          answers: { user: true },
+          answers: { user: true, likes: true },
         },
         order: { created_at: 'DESC', answers: { created_at: 'ASC' } },
       });
       expect(results).toHaveLength(1);
       expect(results[0].answers).toEqual([
-        { ...answerThirdParty, is_owner: false, label: null },
-        { ...answerOwner, is_owner: true, label: 'OWNER' },
+        {
+          ...answerThirdParty,
+          is_owner: false,
+          label: null,
+          likes: undefined,
+          likes_count: 0,
+          liked_by: [],
+        },
+        {
+          ...answerOwner,
+          is_owner: true,
+          label: 'OWNER',
+          likes: undefined,
+          likes_count: 0,
+          liked_by: [],
+        },
       ]);
     });
 
@@ -610,7 +626,7 @@ describe('QuestionService', () => {
           car: true,
           from_user: true,
           modification: { modification_catalog: true },
-          answers: { user: true },
+          answers: { user: true, likes: true },
         },
         order: { answers: { created_at: 'ASC' } },
       });
@@ -633,7 +649,14 @@ describe('QuestionService', () => {
 
       // ASSERT
       expect(result.answers).toEqual([
-        { ...answerOwner, is_owner: true, label: 'OWNER' },
+        {
+          ...answerOwner,
+          is_owner: true,
+          label: 'OWNER',
+          likes: undefined,
+          likes_count: 0,
+          liked_by: [],
+        },
       ]);
     });
   });
