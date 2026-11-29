@@ -139,4 +139,15 @@ JOIN "Modifications" x ON x.name = f.mod_name
 JOIN demo_photo p ON p.key = f.photo_key
 WHERE NOT EXISTS (SELECT 1 FROM "ModificationPhotos" y WHERE y.modification_id = x.id AND y.photo_url = p.url);
 
+-- 6. Foto de "antes" de cada mejora instalada: el vehículo como venía (su foto principal).
+--    La de "después" es la de la pieza (paso 5)
+INSERT INTO "ModificationPhotos" (modification_id, photo_url, photo_type)
+SELECT x.id, c.photo, 'before'
+FROM "Modifications" x
+JOIN "Car" c ON c.id = x.car_id
+WHERE x.status = 'installed'
+  AND x.name IN (SELECT mod_name FROM demo_mod_photo)
+  AND c.photo IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM "ModificationPhotos" y WHERE y.modification_id = x.id AND y.photo_type = 'before');
+
 COMMIT;
