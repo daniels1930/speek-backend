@@ -84,6 +84,12 @@ docker compose exec -T db psql -U postgres -d supercoderosos_db < db/scripts/ins
 
 El seed se corre **una sola vez**: si lo corres otra vez, se duplican los datos. Para empezar de cero, mira la sección [Reiniciar la base de datos](#10-reiniciar-la-base-de-datos).
 
+Después carga las fotos reales y los builds de ejemplo (vehículos, mejoras instaladas y planeadas). Este script sí se puede correr varias veces:
+
+```bash
+docker compose exec -T db psql -U postgres -d supercoderosos_db < db/scripts/garage-demo.sql
+```
+
 La API queda en `http://localhost:3000` y su documentación en `http://localhost:3000/docs`.
 
 ## 3. Usuarios de prueba (seed)
