@@ -10,6 +10,7 @@ import { CommunityModule } from './community/community.module';
 import { SocialModule } from './social/social.module';
 import { BuildModule } from './build/build.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
+import { UploadsModule } from './uploads/uploads.module';
 
 @Module({
   imports: [
@@ -46,6 +47,8 @@ import { VehiclesModule } from './vehicles/vehicles.module';
     ShopModule,
 
     VehiclesModule,
+
+    UploadsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

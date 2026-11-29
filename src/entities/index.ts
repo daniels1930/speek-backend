@@ -26,3 +26,4 @@ export * from './roles.entity';
 export * from './savedcars.entity';
 export * from './savedpost.entity';
 export * from './user.entity';
+export * from './uploads.entity';
