@@ -16,7 +16,7 @@ export class CreateModificationPhotoDto {
   })
   modificationId: number;
 
-  @IsUrl({}, { message: 'The photo must be a valid URL' })
+  @IsUrl({ require_tld: false }, { message: 'The photo must be a valid URL' })
   @IsNotEmpty({ message: 'The photo URL is required' })
   photo_url: string;
 

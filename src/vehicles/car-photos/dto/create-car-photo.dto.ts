@@ -5,7 +5,7 @@ export class CreateCarPhotoDto {
   @IsPositive({ message: 'The vehicle id must be a positive number' })
   carId: number;
 
-  @IsUrl({}, { message: 'The photo must be a valid URL' })
+  @IsUrl({ require_tld: false }, { message: 'The photo must be a valid URL' })
   @IsNotEmpty({ message: 'The photo URL is required' })
   photo_url: string;
 }

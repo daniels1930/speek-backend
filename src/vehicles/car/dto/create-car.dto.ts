@@ -74,6 +74,6 @@ export class CreateCarDto {
   kilometraje?: number;
 
   @IsOptional()
-  @IsUrl({}, { message: 'The main photo must be a valid URL' })
+  @IsUrl({ require_tld: false }, { message: 'The main photo must be a valid URL' })
   photo?: string;
 }
