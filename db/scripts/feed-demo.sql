@@ -52,4 +52,21 @@ CROSS JOIN (VALUES
 WHERE p.description = 'Finally finished the detailing. That paint is unreal in the sun.'
 AND NOT EXISTS (SELECT 1 FROM "PostMedia" m WHERE m.post_id = p.id AND m.media_url = u.url);
 
+-- Reemplazar URLs ficticias (images.example.com / videos.example.com) en los posts del seed
+UPDATE "PostMedia" pm
+SET media_url = 'https://images.unsplash.com/photo-1611633235555-45e252fe48c8?fm=jpg&w=1200&q=80&fit=crop',
+    media_type = 'photo'
+FROM "Post" p
+WHERE pm.post_id = p.id
+  AND p.description = 'New wheels on the Z, what do you think?'
+  AND pm.media_url LIKE 'https://images.example.com/%';
+
+UPDATE "PostMedia" pm
+SET media_url = 'https://images.unsplash.com/photo-1629134038107-ccfec7d2192a?fm=jpg&w=1200&q=80&fit=crop',
+    media_type = 'photo'
+FROM "Post" p
+WHERE pm.post_id = p.id
+  AND p.description = 'Sunday ride to Santa Fe de Antioquia'
+  AND (pm.media_url LIKE 'https://videos.example.com/%' OR pm.media_url LIKE 'https://images.example.com/%');
+
 COMMIT;

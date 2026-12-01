@@ -132,4 +132,32 @@ JOIN "Answers" a ON a.answer_text LIKE v.answer_like
 JOIN "User" u ON u.username = v.username
 ON CONFLICT DO NOTHING;
 
+-- 4. Fotos reales para los grupos del seed (images.example.com no existe)
+UPDATE "Group"
+SET photo = 'https://images.unsplash.com/photo-1647943093662-9ac4566c2f29?fm=jpg&w=1600&q=80&fit=crop'
+WHERE name = 'Nissan Z Club Colombia'
+  AND (photo IS NULL OR photo LIKE 'https://images.example.com/%');
+
+UPDATE "Group"
+SET photo = 'https://images.unsplash.com/photo-1611112443065-18ba328bf289?fm=jpg&w=1600&q=80&fit=crop'
+WHERE name = 'Naked Bikes Medellin'
+  AND (photo IS NULL OR photo LIKE 'https://images.example.com/%');
+
+-- 5. Media real para los posts del seed (images.example.com y videos.example.com no existen)
+UPDATE "PostMedia" pm
+SET media_url = 'https://images.unsplash.com/photo-1611633235555-45e252fe48c8?fm=jpg&w=1200&q=80&fit=crop',
+    media_type = 'photo'
+FROM "Post" p
+WHERE pm.post_id = p.id
+  AND p.description = 'New wheels on the Z, what do you think?'
+  AND pm.media_url LIKE 'https://images.example.com/%';
+
+UPDATE "PostMedia" pm
+SET media_url = 'https://images.unsplash.com/photo-1629134038107-ccfec7d2192a?fm=jpg&w=1200&q=80&fit=crop',
+    media_type = 'photo'
+FROM "Post" p
+WHERE pm.post_id = p.id
+  AND p.description = 'Sunday ride to Santa Fe de Antioquia'
+  AND (pm.media_url LIKE 'https://videos.example.com/%' OR pm.media_url LIKE 'https://images.example.com/%');
+
 COMMIT;
