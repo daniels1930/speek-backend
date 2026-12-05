@@ -15,8 +15,8 @@ La plataforma gira alrededor de cuatro elementos: el **vehículo**, su **build**
 Este repositorio contiene el **backend**, hecho con NestJS y TypeORM.
 
 **En producción (Railway):**
-- API: https://backend-speek-262-production.up.railway.app
-- Documentación (Swagger): https://backend-speek-262-production.up.railway.app/docs
+- API: https://backend-speek-262-production-48e6f1bb.up.railway.app
+- Documentación (Swagger): https://backend-speek-262-production-48e6f1bb.up.railway.app/docs
 
 ## Funcionalidades
 
@@ -53,8 +53,8 @@ Este repositorio contiene el **backend**, hecho con NestJS y TypeORM.
 ## 2. Instalación y ejecución
 
 ```bash
-git clone https://github.com/Desarrollo-de-Entornos-Digitales/backend-speek-262.git
-cd backend-speek-262
+git clone https://github.com/daniels1930/speek-backend.git
+cd speek-backend
 npm install
 cp .env.example .env
 ```
@@ -135,7 +135,7 @@ Cómo funcionan los permisos:
 
 ## 5. Documentación con Swagger
 
-Con la API corriendo, abre **`http://localhost:3000/docs`** (o en producción: https://backend-speek-262-production.up.railway.app/docs). Ahí están todos los endpoints agrupados por módulo, con lo que reciben y lo que responden.
+Con la API corriendo, abre **`http://localhost:3000/docs`** (o en producción: https://backend-speek-262-production-48e6f1bb.up.railway.app/docs). Ahí están todos los endpoints agrupados por módulo, con lo que reciben y lo que responden.
 
 Para probar un endpoint desde el navegador:
 1. Abre el endpoint → **Try it out** → llena los datos → **Execute**.
@@ -157,7 +157,7 @@ En la carpeta `postman/` está la colección completa, con pruebas automáticas.
 
 La colección inicia sesión sola, guarda los ids que va creando y al final borra lo que creó. Cada petición dice en su nombre quién la hace (`ADMIN:`, `USER:`, `OTRO USER:`, `NUEVO:`, `TEMPORAL:`, `SIN TOKEN:`). Algunas están hechas para fallar a propósito (401, 403, 400…) y así comprobar la seguridad: si responden lo que dicen, pasan en verde. Más detalles en [`postman/README.md`](postman/README.md).
 
-**Contra producción:** cambia la variable `baseUrl` de la colección a `https://backend-speek-262-production.up.railway.app` (con `https` y **sin** `/` al final). Ahí todo pasa menos `Restablecer contraseña con el token`: en producción la API no devuelve el `reset_token` por seguridad (en una app real llegaría por correo), así que esa prueba no tiene con qué restablecer.
+**Contra producción:** cambia la variable `baseUrl` de la colección a `https://backend-speek-262-production-48e6f1bb.up.railway.app` (con `https` y **sin** `/` al final). Ahí todo pasa menos `Restablecer contraseña con el token`: en producción la API no devuelve el `reset_token` por seguridad (en una app real llegaría por correo), así que esa prueba no tiene con qué restablecer.
 
 ## 7. Cómo probar cada funcionalidad
 

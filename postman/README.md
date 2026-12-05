@@ -33,7 +33,7 @@ La colección cubre **todas las rutas de la API** (171): 236 peticiones con 336 
 
 ### Contra producción (Railway)
 
-En la pestaña **Variables** de la colección, cambiar `baseUrl` a `https://backend-speek-262-production.up.railway.app` (con `https` y **sin** `/` al final; si no, todo da 404).
+En la pestaña **Variables** de la colección, cambiar `baseUrl` a `https://backend-speek-262-production-48e6f1bb.up.railway.app` (con `https` y **sin** `/` al final; si no, todo da 404).
 Ahí pasa todo menos `Restablecer contraseña con el token`: en producción la API no devuelve el `reset_token` por seguridad.
 Ojo: cada corrida crea y borra datos en la base de producción y deja un usuario `tmp_<número>` con la cuenta cerrada.
 
